@@ -8,24 +8,24 @@ const readline = require('readline');
 
 // Adapted from ~/Downloads/ascii-motion-cli.tsx frame model.
 const THEME_DARK = {
-    border: '#6b7280',
+    border: '#055DF5',
     scan: '#56606e',
     outline: '#e2e8f0',
-    accent: '#67e8f9',
-    logo: '#67e8f9',
-    byline: '#facc15',
-    subtitle: '#94a3b8',
+    accent: '#5F37EF',
+    logo: '#055DF5',
+    byline: '#A51DDF',
+    subtitle: '#C7D2FE',
     muted: '#222a34'
 };
 
 const THEME_LIGHT = {
-    border: '#475569',
+    border: '#055DF5',
     scan: '#64748b',
     outline: '#0f172a',
-    accent: '#0891b2',
-    logo: '#0f172a',
-    byline: '#854d0e',
-    subtitle: '#334155',
+    accent: '#5F37EF',
+    logo: '#0B56F3',
+    byline: '#9129E6',
+    subtitle: '#3730A3',
     muted: '#cbd5e1'
 };
 
@@ -54,26 +54,26 @@ let cachedMacOsDarkBackground = null;
 
 const TEXT_BANNER_PALETTES = {
     dark: {
-        border: '#0066FF',
+        border: '#055DF5',
         primary: '#60A5FA',
-        feature: '#A7F3D0',
+        feature: '#A78BFA',
         subtitle: '#C7D2FE',
-        link: '#3B82F6',
+        link: '#9129E6',
         install: '#F8FAFC',
         art: '#F8FAFC',
-        solidLogo: ['#F8FAFC', '#E2ECFF', '#DBEAFE', '#E2ECFF'],
-        shadedLogo: ['#93C5FD', '#60A5FA', '#38BDF8', '#22D3EE', '#38BDF8', '#60A5FA']
+        solidLogo: ['#055DF5', '#0B56F3', '#3646F2', '#5F37EF', '#7A30EB', '#9129E6', '#A51DDF'],
+        shadedLogo: ['#38BDF8', '#3B82F6', '#6366F1', '#7C3AED', '#A855F7', '#C084FC', '#D946EF']
     },
     light: {
-        border: '#0047B3',
-        primary: '#003A8C',
-        feature: '#047857',
+        border: '#055DF5',
+        primary: '#0B56F3',
+        feature: '#5F37EF',
         subtitle: '#3730A3',
-        link: '#1D4ED8',
-        install: '#111827',
-        art: '#111827',
-        solidLogo: ['#0F172A', '#1E3A8A', '#111827', '#1E40AF'],
-        shadedLogo: ['#1D4ED8', '#0369A1', '#0F766E', '#047857', '#1D4ED8']
+        link: '#9129E6',
+        install: '#0F172A',
+        art: '#0F172A',
+        solidLogo: ['#055DF5', '#0B56F3', '#3646F2', '#5F37EF', '#7A30EB', '#9129E6', '#A51DDF'],
+        shadedLogo: ['#1D4ED8', '#2563EB', '#4F46E5', '#6D28D9', '#7E22CE', '#9333EA', '#A21CAF']
     }
 };
 
@@ -384,30 +384,80 @@ function drawTextBanner(lines, options = {}) {
         return `${' '.repeat(left)}${value}${' '.repeat(right)}`;
     };
 
+    const isDosRebelContent = (text) =>
+        text.includes('█') ||
+        text.includes('░') ||
+        text.includes('▒') ||
+        text.includes('▓');
+
+    let logoMinLeading = Infinity;
+    let logoMaxLength = 0;
+    for (const rawLine of lines) {
+        const match = String(rawLine || '').match(/^(\s*\|)(.*)(\|\s*)$/);
+        if (!match) continue;
+        const rawInner = match[2];
+        if (!isDosRebelContent(rawInner)) continue;
+        const trimmedRight = rawInner.replace(/\s+$/g, '');
+        const leadingMatch = trimmedRight.match(/^ */);
+        const leading = leadingMatch ? leadingMatch[0].length : 0;
+        logoMinLeading = Math.min(logoMinLeading, leading);
+        logoMaxLength = Math.max(logoMaxLength, trimmedRight.length);
+    }
+    const logoBlockWidth = Number.isFinite(logoMinLeading) && logoMaxLength > logoMinLeading
+        ? logoMaxLength - logoMinLeading
+        : null;
+
     const fitLogoToWidth = (text, width) => {
         if (!Number.isFinite(width) || width <= 0) return String(text || '');
 
-        const base = String(text || '').replace(/\s+$/g, '');
-        if (base.length <= width) {
-            return centerToWidth(base, width);
+        const trimmedRight = String(text || '').replace(/\s+$/g, '');
+        if (logoBlockWidth && logoBlockWidth <= width) {
+            const aligned = trimmedRight.slice(logoMinLeading).padEnd(logoBlockWidth, ' ');
+            const left = Math.floor((width - aligned.length) / 2);
+            const right = width - aligned.length - left;
+            return `${' '.repeat(left)}${aligned}${' '.repeat(right)}`;
+        }
+        if (trimmedRight.length <= width) {
+            return centerToWidth(trimmedRight, width);
         }
 
         // Do not distort glyphs. If still too wide, degrade to readable fallback.
-        return centerToWidth(width >= 24 ? 'LLM-CHECKER' : 'LLM', width);
+        const fallback = width >= 26
+            ? "DRISYON'S AI-LLM CHECKER"
+            : width >= 14
+                ? 'AI-LLM CHECKER'
+                : 'DRISYON';
+        return centerToWidth(fallback, width);
     };
 
-    const colorizeDosRebelLine = (text) => {
+    const pickBrandStop = (stops, index, startCol, span) => {
+        if (stops.length <= 1) return stops[0];
+        const ratio = Math.max(0, Math.min(1, (index - startCol) / Math.max(1, span - 1)));
+        const maxIdx = stops.length - 1;
+        const baseIdx = Math.round(ratio * maxIdx);
+        if (colorPhase === 0) return stops[baseIdx];
+        const period = maxIdx * 2;
+        const pos = (((baseIdx + colorPhase) % period) + period) % period;
+        return stops[pos <= maxIdx ? pos : period - pos];
+    };
+
+    const colorizeDosRebelLine = (text, innerWidth) => {
         const solidPalette = palette.solidLogo;
         const shadePalette = palette.shadedLogo;
+        const span = logoBlockWidth && (!Number.isFinite(innerWidth) || logoBlockWidth <= innerWidth)
+            ? logoBlockWidth
+            : Math.max(1, text.trim().length);
+        const startCol = Number.isFinite(innerWidth) && logoBlockWidth && logoBlockWidth <= innerWidth
+            ? Math.floor((innerWidth - logoBlockWidth) / 2)
+            : Math.max(0, text.search(/\S/));
+
         let out = '';
         for (let index = 0; index < text.length; index += 1) {
             const ch = text[index];
             if (ch === '█') {
-                const tone = solidPalette[(index + colorPhase) % solidPalette.length];
-                out += chalk.hex(tone)(ch);
+                out += chalk.hex(pickBrandStop(solidPalette, index, startCol, span))(ch);
             } else if (ch === '░' || ch === '▒' || ch === '▓') {
-                const tone = shadePalette[(index + colorPhase) % shadePalette.length];
-                out += chalk.hex(tone)(ch);
+                out += chalk.hex(pickBrandStop(shadePalette, index, startCol, span))(ch);
             } else {
                 out += ch;
             }
@@ -443,11 +493,7 @@ function drawTextBanner(lines, options = {}) {
         const maxInnerWidth = terminalWidth
             ? Math.max(0, terminalWidth - (frameMatch[1].length + frameMatch[3].length))
             : null;
-        const isDosRebelLike =
-            content.includes('█') ||
-            content.includes('░') ||
-            content.includes('▒') ||
-            content.includes('▓');
+        const isDosRebelLike = isDosRebelContent(content);
 
         let fittedContent = content;
         if (Number.isFinite(maxInnerWidth)) {
@@ -465,8 +511,9 @@ function drawTextBanner(lines, options = {}) {
 
         if (
             fittedContent.includes('INTELLIGENT OLLAMA MODEL SELECTOR') ||
+            fittedContent.includes("DRISYON'S AI-LLM CHECKER") ||
             fittedContent.includes('Deterministic scoring across') ||
-            fittedContent.includes('Run: llm-checker recommend')
+            fittedContent.includes('Run: llm-checker')
         ) {
             inner = chalk.hex(palette.primary)(fittedContent);
         } else if (
@@ -481,12 +528,9 @@ function drawTextBanner(lines, options = {}) {
             fittedContent.includes('AI-powered CLI for hardware-aware local LLM recommendations')
         ) {
             inner = chalk.hex(palette.subtitle)(fittedContent);
-        } else if (
-            fittedContent.includes('github.com/signerless/llm-checker') ||
-            fittedContent.includes('npmjs.com/package/llm-checker')
-        ) {
+        } else if (fittedContent.includes('drisyon.com')) {
             inner = chalk.hex(palette.link)(fittedContent);
-        } else if (fittedContent.includes('Install: npm install -g llm-checker')) {
+        } else if (fittedContent.includes('Help: llm-checker --help')) {
             inner = chalk.hex(palette.install)(fittedContent);
         } else if (
             fittedContent.includes('█') ||
@@ -494,7 +538,7 @@ function drawTextBanner(lines, options = {}) {
             fittedContent.includes('▒') ||
             fittedContent.includes('▓')
         ) {
-            inner = colorizeDosRebelLine(fittedContent);
+            inner = colorizeDosRebelLine(fittedContent, maxInnerWidth);
         } else if (
             /[_\\\/|]/.test(fittedContent) ||
             fittedContent.includes('____') ||
@@ -514,7 +558,7 @@ function buildRows(phase) {
         { kind: 'blank', text: '' },
         ...LOGO_LINES.map((text) => ({ kind: 'logo', text })),
         { kind: 'blank', text: '' },
-        { kind: 'byline', text: 'by Pavelevich' },
+        { kind: 'byline', text: "Drisyon's AI-LLM Checker" },
         { kind: 'subtitle', text: 'Interactive command panel' }
     ];
 }

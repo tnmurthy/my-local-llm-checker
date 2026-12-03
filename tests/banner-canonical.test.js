@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const BANNER_PATH = path.resolve(__dirname, '..', 'src', 'ui', 'banner-profesional-v2.txt');
-const CANONICAL_BANNER_SHA256 = '28acd9ad25fe0c6f93f28a199fa3e4d0e74b5f03f27add3f7ead765050918237';
+const CANONICAL_BANNER_SHA256 = '7c3baffd56d3e0167c2ce9ed1e3dc576fe1b0eee2731f36b060d3e4e3fb0b068';
 
 function run() {
     const raw = fs.readFileSync(BANNER_PATH, 'utf8');
@@ -12,7 +12,7 @@ function run() {
     const digest = crypto.createHash('sha256').update(normalized, 'utf8').digest('hex');
 
     assert.ok(
-        normalized.includes('[ INTELLIGENT OLLAMA MODEL SELECTOR ]'),
+        normalized.includes("[ DRISYON'S AI-LLM CHECKER ]"),
         'canonical banner header marker is missing'
     );
     assert.ok(
