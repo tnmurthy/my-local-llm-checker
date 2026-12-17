@@ -59,6 +59,7 @@ Choosing the right LLM for your hardware is complex. With thousands of model var
 - [Docs Hub](https://github.com/signerless/llm-checker/tree/main/docs)
 - [Usage Guide](https://github.com/signerless/llm-checker/blob/main/docs/guides/usage-guide.md)
 - [Advanced Usage](https://github.com/signerless/llm-checker/blob/main/docs/guides/advanced-usage.md)
+- [Agent Harness Setup (Claude, Hermes, Antigravity)](docs/guides/harness-setup.md)
 - [Technical Reference](https://github.com/signerless/llm-checker/blob/main/docs/reference/technical-docs.md)
 - [Changelog](https://github.com/signerless/llm-checker/blob/main/docs/reference/changelog.md)
 - [Calibration Fixtures](https://github.com/signerless/llm-checker/tree/main/docs/fixtures/calibration)
