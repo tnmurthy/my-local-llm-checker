@@ -11,6 +11,7 @@ Central documentation index for this project.
 
 ## Reference
 
+- [Full Command, Policy, Scoring & Architecture Reference](reference/full-reference.md)
 - [Technical Docs](reference/technical-docs.md)
 - [Changelog](reference/changelog.md)
 
