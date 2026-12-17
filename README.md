@@ -1,11 +1,11 @@
-# LLM Checker
+# Drisyon's AI-LLM Checker (`my-local-llm-checker`)
 
 ![LLM Checker Animated Logo](https://raw.githubusercontent.com/signerless/llm-checker/main/assets/llm-checker-logo.gif)
 
-**Intelligent Ollama Model Selector**
+**Hardware-Aware Local LLM & Runtime Selector** — customized Drisyon edition ([drisyon.com](https://drisyon.com)), forked from [`signerless/llm-checker`](https://github.com/signerless/llm-checker).
 
-AI-powered CLI that analyzes your hardware and recommends optimal LLM models.  
-Deterministic scoring across a packaged **multi-source registry** (Hugging Face + ModelScope + Ollama + Docker Hub + GPT4All, **55k+ exact artifacts** from 10k+ repositories) and the Ollama catalog, with live sync, runtime targeting, and hardware-calibrated memory estimation.
+AI-powered CLI, Electron desktop app, and MCP server that analyzes your hardware and recommends optimal LLM models, runtimes, and companion tools.
+Deterministic scoring across a packaged **multi-source registry** (Hugging Face + ModelScope + Ollama + Docker Hub + GPT4All, **55k+ exact artifacts** from 10k+ repositories) and the Ollama catalog, with live sync, Mac/Windows runtime targeting, and hardware-calibrated memory estimation.
 
 [![npm version](https://img.shields.io/npm/v/llm-checker?style=flat-square&color=0066FF)](https://www.npmjs.com/package/llm-checker)
 [![npm downloads](https://img.shields.io/npm/dm/llm-checker?style=flat-square&color=0066FF)](https://www.npmjs.com/package/llm-checker)
@@ -16,9 +16,9 @@ Deterministic scoring across a packaged **multi-source registry** (Hugging Face 
 [Start Here](#start-here-2-minutes) •
 [Installation](#installation) •
 [Quick Start](#quick-start) •
-[Calibration Quick Start](#calibration-quick-start-10-minutes) •
-[Docs](https://github.com/signerless/llm-checker/tree/main/docs) •
-[Claude MCP](#claude-code-mcp) •
+[Runtimes & Stack](#supported-runtimes--companion-stack) •
+[Docs](docs/README.md) •
+[MCP & Harnesses](#mcp-server-claude-hermes-agy-codex-cursor) •
 [Commands](#commands) •
 [Scoring](#scoring-system) •
 [Hardware](#supported-hardware) •
@@ -56,13 +56,13 @@ Choosing the right LLM for your hardware is complex. With thousands of model var
 
 ## Documentation
 
-- [Docs Hub](https://github.com/signerless/llm-checker/tree/main/docs)
-- [Usage Guide](https://github.com/signerless/llm-checker/blob/main/docs/guides/usage-guide.md)
-- [Advanced Usage](https://github.com/signerless/llm-checker/blob/main/docs/guides/advanced-usage.md)
+- [Docs Hub](docs/README.md)
+- [Usage Guide](docs/guides/usage-guide.md)
+- [Advanced Usage](docs/guides/advanced-usage.md)
 - [Agent Harness Setup (Claude, Hermes, Antigravity)](docs/guides/harness-setup.md)
-- [Technical Reference](https://github.com/signerless/llm-checker/blob/main/docs/reference/technical-docs.md)
-- [Changelog](https://github.com/signerless/llm-checker/blob/main/docs/reference/changelog.md)
-- [Calibration Fixtures](https://github.com/signerless/llm-checker/tree/main/docs/fixtures/calibration)
+- [Technical Reference](docs/reference/technical-docs.md)
+- [Changelog](docs/reference/changelog.md)
+- [Calibration Fixtures](docs/fixtures/calibration/README.md)
 
 ---
 
@@ -98,8 +98,8 @@ npm install -g llm-checker
 ```
 
 **Requirements:**
-- Node.js 18+ (tested release lines: 18, 20, 22)
-- [Ollama](https://ollama.ai) installed for running models
+- Node.js 18+ (tested release lines: 18, 20, 22, 24)
+- Optional local runtime: [Ollama](https://ollama.ai), `llama.cpp`, `LM Studio`, `oMLX` / `MLX-LM` (Apple Silicon), `ExLlamaV2/TabbyAPI` (NVIDIA CUDA), `Lemonade` (AMD), `KoboldCpp`, `Foundry Local` (Windows 11), or `vLLM` (Linux / WSL2)
 
 The package includes a prebuilt model catalog and declares `sql.js` as an optional dependency for SQLite-powered commands. If your package manager skips optional dependencies and database commands report `sql.js` missing, reinstall with optional dependencies enabled:
 
@@ -232,6 +232,20 @@ llm-checker search qwen --use-case coding
 
 ---
 
+## Supported Runtimes & Companion Stack
+
+Pass `--runtime <name>` to `recommend`, `check`, `registry-recommend`, or `registry-search` (or leave `--runtime auto` to match the best hardware-compatible runtime automatically).
+
+| Platform | Runtime ID | Engine / Tool | Notes |
+|---|---|---|---|
+| **Cross-Platform** | `ollama`, `llama.cpp`, `lmstudio`, `koboldcpp`, `transformers`, `docker` | Ollama, llama.cpp, LM Studio, KoboldCpp, HF Transformers, Docker Model Runner | Portable GGUF, Ollama, safetensors, and containerized `ai/` models |
+| **Apple Silicon** | `mlx`, `omlx`, `splash`, `strata`, `vllm-mlx` | MLX-LM, [oMLX](https://github.com/jundot/omlx), [Splash](https://github.com/incoai/splash), [Strata](https://github.com/Niko1221/Strata), vLLM-MLX | Tiered RAM+SSD KV caching (`omlx`), D-Flash specdec (`splash`), SSD MoE streaming (`strata`) |
+| **Windows / Linux** | `exllama`, `ik_llama.cpp`, `lemonade`, `foundry`, `vllm` | ExLlamaV2 / TabbyAPI, `ik_llama.cpp`, Lemonade SDK, Foundry Local (`win32`), vLLM | Native CUDA EXL2/EXL3 (`exllama`), hybrid MoE (`ik_llama.cpp`), AMD NPU/Radeon (`lemonade`), Win11 NPU (`foundry`), WSL2/Docker (`vllm` on Windows) |
+
+`recommend` and `check` also display platform-aware **Recommended Stack & Companion Tools** (e.g. **Headroom** `http://localhost:8787/v1` for context compression, **Nativ** for macOS multimodal/VLM, and **exo** for multi-Mac clusters).
+
+---
+
 ## Calibration Quick Start (10 Minutes)
 
 This path produces both calibration artifacts and verifies calibrated routing in one pass.
@@ -277,9 +291,9 @@ Notes:
 
 ---
 
-## MCP Server (Claude, Codex, Grok, Kimi, Cursor, Gemini...)
+## MCP Server (`claude`, `hermes`, `agy`, `codex`, `cursor`...)
 
-LLM Checker includes a built-in [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server, allowing **any MCP-compatible AI assistant** — Claude Code, OpenAI Codex, Grok, Kimi Code, Cursor, Windsurf, Gemini CLI — to analyze your hardware and manage local models directly.
+LLM Checker includes a built-in [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server, allowing **any MCP-compatible AI harness or assistant** — Claude Code, Hermes Agent, Antigravity (`agy`), OpenAI Codex, Grok, Kimi Code, Cursor, Windsurf, Gemini CLI — to analyze your hardware and manage local models directly.
 
 ### Setup (One Command)
 
@@ -289,6 +303,8 @@ npm install -g llm-checker
 
 # Print (or apply) the setup for your client
 llm-checker mcp-setup --client claude    # default; claude mcp add ...
+llm-checker mcp-setup --client hermes    # ~/.hermes/config.yaml (yaml-merge)
+llm-checker mcp-setup --client agy       # ~/.gemini/config/mcp_config.json (json-merge)
 llm-checker mcp-setup --client codex     # ~/.codex/config.toml
 llm-checker mcp-setup --client grok      # ~/.grok/config.toml
 llm-checker mcp-setup --client kimi      # ~/.kimi/mcp.json
@@ -297,6 +313,8 @@ llm-checker mcp-setup --client windsurf  # ~/.codeium/windsurf/mcp_config.json
 llm-checker mcp-setup --client gemini    # ~/.gemini/settings.json
 llm-checker mcp-setup --client generic   # raw mcpServers JSON for any client
 ```
+
+See [Agent Harness Setup Guide](docs/guides/harness-setup.md) for wiring **Claude Code**, **Hermes**, and **Antigravity (`agy`)** to both `llm-checker-mcp` and local `oMLX` / `Ollama` / `TabbyAPI` / `Headroom` inference endpoints.
 
 `--apply` merges the server entry into the client's config file (existing
 content is never clobbered), and `--json` prints the structured snippet for
@@ -521,14 +539,17 @@ Exact installable/downloadable artifacts from a packaged multi-source registry (
 |---------|-------------|
 | `registry-sync` | Sync the multi-source registry (Hugging Face, Ollama, GPT4All) |
 | `registry-search [query]` | Search exact artifacts with `--source`, `--format`, `--runtime`, `--quant`, `--max-size`, `--min-params`/`--max-params` filters |
-| `registry-recommend [query]` | Recommend the best exact artifacts for your hardware, with `--runtime auto/ollama/vllm/mlx/llama.cpp/transformers` targeting and `--category`/`--optimize` |
+| `registry-recommend [query]` | Recommend the best exact artifacts for your hardware, with `--runtime` targeting (`auto`, `ollama`, `omlx`, `splash`, `strata`, `vllm-mlx`, `mlx`, `exllama`, `ik_llama.cpp`, `koboldcpp`, `lmstudio`, `lemonade`, `foundry`, `llama.cpp`, `vllm`, `transformers`, `docker`) and `--category`/`--optimize` |
 
 ```bash
 # Best coding artifacts across all sources, auto runtime
 llm-checker registry-recommend --category coding
 
-# Only Apple-native MLX artifacts
-llm-checker registry-recommend --category coding --runtime mlx
+# Apple Silicon coding artifacts targeted at oMLX
+llm-checker registry-recommend --category coding --runtime omlx
+
+# Windows NVIDIA CUDA artifacts targeted at ExLlamaV2 / TabbyAPI
+llm-checker registry-recommend --category coding --runtime exllama
 
 # Search Hugging Face for vLLM-ready reasoning models under 24B
 llm-checker registry-search qwen --source huggingface --runtime vllm --max-params 24
@@ -972,8 +993,17 @@ Current runtime profiles:
 |:--------|:-------:|:-------------:|:-------:|:------------------:|
 | `ollama` | 18% | 13% | 8% | 2.35x |
 | `vllm` | 12% | 8% | 4% | 2.65x |
+| `exllama` | 12% | 8% | 4% | 2.65x |
+| `splash` | 11% | 7% | 4% | 2.75x |
+| `omlx` | 13% | 8% | 4% | 2.60x |
+| `vllm-mlx` | 13% | 8% | 5% | 2.55x |
 | `mlx` | 16% | 10% | 5% | 2.45x |
-| `llama.cpp` | 20% | 14% | 9% | 2.30x |
+| `ik_llama.cpp` | 16% | 11% | 7% | 2.45x |
+| `lmstudio` | 17% | 11% | 6% | 2.40x |
+| `lemonade` | 18% | 12% | 7% | 2.35x |
+| `llama.cpp` / `koboldcpp` / `docker` | 20% | 14% | 9% | 2.30x |
+| `foundry` | 19% | 12% | 7% | 2.25x |
+| `strata` | 21% | 14% | 18% | 2.10x |
 
 Recommendation outputs now expose these assumptions through runtime metadata and MoE speed diagnostics.
 
@@ -986,8 +1016,9 @@ Recommendation outputs now expose these assumptions through runtime metadata and
 
 - M1, M1 Pro, M1 Max, M1 Ultra
 - M2, M2 Pro, M2 Max, M2 Ultra
-- M3, M3 Pro, M3 Max
-- M4, M4 Pro, M4 Max
+- M3, M3 Pro, M3 Max, M3 Ultra
+- M4, M4 Pro, M4 Max, M4 Ultra
+- M5, M5 Pro, M5 Max, M5 Ultra
 
 </details>
 
@@ -1132,11 +1163,14 @@ llm-checker smart-recommend --use-case reasoning
 ## Development
 
 ```bash
-git clone https://github.com/signerless/llm-checker.git
-cd llm-checker
+git clone https://github.com/tnmurthy/my-local-llm-checker.git
+cd my-local-llm-checker
 npm install
 node bin/enhanced_cli.js hw-detect
+npm test
 ```
+
+> **Restricted `$HOME` resilience:** When `~/.llm-checker` cannot be created or written (`EPERM` / `EACCES` / `EROFS`), cache, config, and default DB paths automatically fall back to `os.tmpdir()/llm-checker`.
 
 ### Project Structure
 
@@ -1146,20 +1180,30 @@ src/
     deterministic-selector.js  # Primary selection algorithm
     scoring-config.js          # Centralized scoring weights
     scoring-engine.js          # Advanced scoring (smart-recommend)
+    moe-assumptions.js         # Runtime-aware MoE routing & offload profiles
     catalog.json               # Curated fallback catalog (35+ models, only if dynamic pool unavailable)
+  runtime/
+    runtime-support.js         # Cross-platform runtime normalization, gating & commands
+    companion-tools.js         # Platform/category companion stack tips (Headroom, oMLX, etc.)
   ai/
     multi-objective-selector.js  # Multi-objective optimization
     ai-check-selector.js        # LLM-based evaluation
   hardware/
     detector.js                # Hardware detection
     unified-detector.js        # Cross-platform detection
+    backends/apple-silicon.js  # M1-M5 chip, GPU core & bandwidth detection
   data/
     model-database.js          # SQLite storage, registry tables, and packaged seed loading
-    registry-ingestors.js      # Ollama/Hugging Face/GPT4All artifact normalization
+    registry-ingestors.js      # Ollama/Hugging Face/ModelScope/Docker/GPT4All artifact normalization
     seed/models.db             # npm-packaged Ollama + multi-source registry snapshot
     sync-manager.js            # Database sync from Ollama registry
+  utils/
+    app-paths.js               # Writable home / tmpdir fallback helpers
 bin/
-  enhanced_cli.js              # CLI entry point
+  enhanced_cli.js              # CLI entry point & multi-client mcp-setup
+  mcp-server.mjs               # MCP stdio server
+desktop/
+  src/main/runtimes.js         # Parallel desktop runtime detection & probing
 ```
 
 ---

@@ -1,6 +1,16 @@
 Changelog
 =========
 
+Drisyon Fork Enhancements (2026-12)
+-----------------------------------
+
+- **CLI branding & identity:** Updated startup banner to Drisyon's AI-LLM Checker (`drisyon.com`).
+- **Apple Silicon M5 + MLX serving runtimes:** Added M5/M5 Pro/M5 Max/M5 Ultra detection (`src/hardware/backends/apple-silicon.js`) and first-class support for `omlx`, `splash` (D-Flash specdec), `strata` (SSD MoE streaming), and `vllm-mlx` across CLI, MoE profiles, and desktop detection.
+- **Windows runtimes & WSL2 advisory:** Added `exllama` (ExLlamaV2/TabbyAPI), `ik_llama.cpp`, `koboldcpp`, `lmstudio`, `lemonade` (AMD Ryzen AI NPU/Radeon), and `foundry` (Windows 11 ONNX/NPU), plus WSL2/Docker guidance for `vllm` on Windows and `127.0.0.1` localhost server defaults.
+- **Companion stack tips:** Added `src/runtime/companion-tools.js` surfacing `Headroom` (`http://localhost:8787/v1`), `Nativ`, and `exo` recommendations.
+- **Agent harness MCP setup & guide:** Added `--client hermes` (`~/.hermes/config.yaml` YAML merge) and `--client agy` (`~/.gemini/config/mcp_config.json` JSON merge) to `mcp-setup`, plus `docs/guides/harness-setup.md`.
+- **Unwritable `$HOME` resilience:** Added `src/utils/app-paths.js` so cache, config, and default SQLite paths fall back cleanly to `os.tmpdir()/llm-checker` on `EPERM`/`EACCES`/`EROFS`.
+
 3.8.2: Exact catalog metadata and hardware fixes (2026-10-13)
 ---------------------------------------------------------------
 

@@ -181,9 +181,10 @@ The multi-source registry indexes exact installable/downloadable artifacts from 
 # Best exact artifacts for your hardware, any runtime
 llm-checker registry-recommend --category coding
 
-# Target a specific runtime (Apple-native MLX, server-side vLLM, etc.)
+# Target a specific runtime (Apple Silicon oMLX/MLX, Windows ExLlamaV2/Lemonade/KoboldCpp, vLLM, etc.)
 llm-checker registry-recommend --category reasoning --runtime vllm
-llm-checker registry-recommend --category coding --runtime mlx
+llm-checker registry-recommend --category coding --runtime omlx
+llm-checker registry-recommend --category coding --runtime exllama
 llm-checker registry-recommend --category general --runtime docker   # Docker Model Runner
 
 # Search the registry directly with filters
@@ -198,7 +199,7 @@ llm-checker registry-sync --sources modelscope       # ModelScope, where hugging
 
 **Why it matters**:
 - Recommendations come with the exact command to install/download each artifact (`hf download org/model`, `ollama pull model:tag`, `modelscope download --model org/model`, `docker model pull ai/model:tag`).
-- `--runtime` targets Ollama / vLLM / MLX / llama.cpp / Transformers / Docker Model Runner so you only see artifacts you can actually run.
+- `--runtime` targets cross-platform (`ollama`, `llama.cpp`, `lmstudio`, `koboldcpp`, `transformers`, `docker`), Apple Silicon (`omlx`, `splash`, `strata`, `vllm-mlx`, `mlx`), and Windows/Linux (`exllama`, `ik_llama.cpp`, `lemonade`, `foundry`, `vllm`) runtimes so you only see artifacts you can actually run.
 - Memory fit is computed from each model's **total** parameter count (all Mixture-of-Experts experts stay resident), so a large MoE is never falsely reported as fitting small hardware.
 
 ---
