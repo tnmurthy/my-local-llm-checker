@@ -17,6 +17,8 @@ function dominantLicense(variants) {
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 'unknown';
 }
 
+const { getArtifactRuntimeTags } = require('../runtime/runtime-support');
+
 class ModelDatabase {
     constructor(options = {}) {
         this.dbPath = options.dbPath || path.join(os.homedir(), '.llm-checker', 'models.db');
@@ -801,11 +803,16 @@ class ModelDatabase {
         }
 
         if (filters.runtime && !['auto', 'all', '*'].includes(String(filters.runtime).toLowerCase())) {
-            // Escape LIKE wildcards so a runtime value (e.g. "lla_a") can't act as
-            // a pattern and over-match (it would otherwise match "llama").
-            const runtimeNeedle = String(filters.runtime).replace(/[\\%_]/g, '\\$&');
-            sql += ` AND a.runtime_support LIKE ? ESCAPE '\\'`;
-            params.push(`%"${runtimeNeedle}"%`);
+            const tags = getArtifactRuntimeTags(filters.runtime);
+            const runtimeTags = tags.length ? tags : [String(filters.runtime)];
+            const clauses = runtimeTags.map((tag) => {
+                // Escape LIKE wildcards so a runtime value (e.g. "lla_a") can't act as
+                // a pattern and over-match (it would otherwise match "llama").
+                const runtimeNeedle = String(tag).replace(/[\\%_]/g, '\\$&');
+                params.push(`%"${runtimeNeedle}"%`);
+                return `a.runtime_support LIKE ? ESCAPE '\\'`;
+            });
+            sql += ` AND (${clauses.join(' OR ')})`;
         }
 
         if (filters.maxSizeGB) {

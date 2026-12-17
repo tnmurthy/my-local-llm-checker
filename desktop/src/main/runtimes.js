@@ -3,17 +3,11 @@
 /**
  * Unified runtime registry for the desktop app.
  *
- * The CLI advertises `auto|ollama|vllm|mlx|llama.cpp|transformers` on several
- * commands, but src/runtime/runtime-support.js only knows about three of them
- * (`ollama`, `vllm`, `mlx`) and silently normalises everything else to
- * `ollama`. That is fine for the registry/recommender path — which does model
- * llama.cpp and transformers — but it means install/pull/run commands come out
- * wrong for GGUF and safetensors workflows.
- *
- * This module is the single source of truth for the desktop app: every runtime
- * the catalog can target, how to detect it, and how to install/pull/run with
- * it. Detection is async and runs in parallel; nothing here blocks the event
- * loop the way the CLI's 40 spawnSync call sites do.
+ * Single source of truth for desktop runtime probing, endpoint detection, and
+ * copy-ready install/pull/run/serve commands across macOS (Apple Silicon MLX,
+ * oMLX, vLLM-MLX), Windows (ExLlamaV2/TabbyAPI, KoboldCpp, Lemonade, Foundry
+ * Local), and cross-platform engines (Ollama, llama.cpp, LM Studio, Docker
+ * Model Runner, vLLM, Transformers). Detection is async and runs in parallel.
  */
 
 const { execFile } = require('child_process');
@@ -684,6 +678,180 @@ const RUNTIMES = [
     },
 
     {
+        id: 'omlx',
+        name: 'oMLX',
+        blurb: 'Apple Silicon MLX server with tiered RAM+SSD KV caching and OpenAI/Anthropic APIs.',
+        formats: ['mlx', 'safetensors'],
+        endpoint: 'http://127.0.0.1:8000',
+        supported: () => isAppleSilicon(),
+        install: () => 'brew tap jundot/omlx https://github.com/jundot/omlx && brew install jundot/omlx/omlx',
+        pull: (ref) => `hf download ${ref} --local-dir ./models/${String(ref).split('/').pop()}`,
+        run: (ref) => `omlx serve --model-dir ./models/${String(ref).split('/').pop()} --port 8000`,
+        serve: () => 'omlx serve --model-dir ~/models --port 8000',
+        async detect() {
+            if (!isAppleSilicon()) return { installed: false, serving: false, reason: 'apple-silicon-only' };
+            const [ver, served] = await Promise.all([
+                probeBin('omlx', ['--version']),
+                probeHttp('http://127.0.0.1:8000/v1/models'),
+            ]);
+            if (!ver && !served) return { installed: false, serving: false };
+            const sem = ver && ver.match(/(\d+\.\d+\.\d+)/);
+            return {
+                installed: Boolean(ver) || Boolean(served),
+                serving: Boolean(served),
+                version: sem ? sem[1] : null,
+                models: Array.isArray(served?.data) ? served.data.map((m) => ({ ref: m.id, loaded: true })) : [],
+            };
+        },
+    },
+
+    {
+        id: 'vllm-mlx',
+        name: 'vLLM-MLX',
+        blurb: 'Continuous-batching MLX server for Apple Silicon with OpenAI/Anthropic & MCP support.',
+        formats: ['mlx', 'safetensors'],
+        endpoint: 'http://127.0.0.1:8000',
+        supported: () => isAppleSilicon(),
+        install: () => 'pip install -U vllm-mlx',
+        pull: (ref) => `hf download ${ref}`,
+        run: (ref) => `vllm-mlx serve ${ref} --host 127.0.0.1 --port 8000`,
+        serve: (ref) => `vllm-mlx serve ${ref} --host 127.0.0.1 --port 8000`,
+        async detect() {
+            if (!isAppleSilicon()) return { installed: false, serving: false, reason: 'apple-silicon-only' };
+            const [mod, served] = await Promise.all([
+                probePythonMeta('vllm-mlx'),
+                probeHttp('http://127.0.0.1:8000/v1/models'),
+            ]);
+            if (!mod && !served) return { installed: false, serving: false };
+            return {
+                installed: Boolean(mod),
+                serving: Boolean(served),
+                version: mod?.version ?? null,
+                models: Array.isArray(served?.data) ? served.data.map((m) => ({ ref: m.id, loaded: true })) : [],
+            };
+        },
+    },
+
+    {
+        id: 'exllama',
+        name: 'ExLlamaV2 / TabbyAPI',
+        blurb: 'High-speed NVIDIA CUDA server for EXL2/EXL3 and multi-GPU Windows/Linux rigs.',
+        formats: ['safetensors'],
+        endpoint: 'http://127.0.0.1:5000',
+        supported: (hw) => process.platform !== 'darwin' && hasAccelerator(hw),
+        install: () => 'git clone https://github.com/theroyallab/tabbyAPI && cd tabbyAPI && pip install -r requirements.txt',
+        pull: (ref) => `hf download ${ref} --local-dir ./models/${String(ref).split('/').pop()}`,
+        run: (ref) => `python start.py --model-dir ./models --model-name ${String(ref).split('/').pop()} --host 127.0.0.1 --port 5000`,
+        serve: () => 'python start.py --host 127.0.0.1 --port 5000',
+        async detect() {
+            const [mod, served] = await Promise.all([
+                probePythonMeta('exllamav2'),
+                probeHttp('http://127.0.0.1:5000/v1/models'),
+            ]);
+            if (!mod && !served) return { installed: false, serving: false };
+            return {
+                installed: Boolean(mod) || Boolean(served),
+                serving: Boolean(served),
+                version: mod?.version ?? null,
+                models: Array.isArray(served?.data) ? served.data.map((m) => ({ ref: m.id, loaded: true })) : [],
+            };
+        },
+    },
+
+    {
+        id: 'koboldcpp',
+        name: 'KoboldCpp',
+        blurb: 'Single-executable GGUF runner with built-in UI and OpenAI-compatible server.',
+        formats: ['gguf'],
+        endpoint: 'http://127.0.0.1:5001',
+        supported: () => true,
+        install: () =>
+            isWin() ? 'winget install LostRuins.KoboldCpp'
+                : process.platform === 'darwin' ? 'brew install koboldcpp'
+                    : 'Download from https://github.com/LostRuins/koboldcpp/releases',
+        pull: (ref) => `hf download ${ref}`,
+        run: (ref) => `koboldcpp --model ${ref} --port 5001`,
+        serve: (ref) => `koboldcpp --model ${ref} --port 5001`,
+        async detect() {
+            const [bin, served] = await Promise.all([
+                probeBin('koboldcpp', ['--version'], { expectNonZero: true }),
+                probeHttp('http://127.0.0.1:5001/v1/models'),
+            ]);
+            if (!bin && !served) return { installed: false, serving: false };
+            return {
+                installed: Boolean(bin) || Boolean(served),
+                serving: Boolean(served),
+                version: null,
+                models: Array.isArray(served?.data) ? served.data.map((m) => ({ ref: m.id, loaded: true })) : [],
+            };
+        },
+    },
+
+    {
+        id: 'lemonade',
+        name: 'Lemonade',
+        blurb: 'Open-source local AI server tuned for AMD Ryzen AI NPUs and Radeon GPUs.',
+        formats: ['gguf', 'safetensors'],
+        endpoint: 'http://127.0.0.1:8000',
+        supported: () => process.platform !== 'darwin',
+        install: () => 'pip install -U lemonade-sdk',
+        pull: (ref) => `hf download ${ref}`,
+        run: () => 'lemonade-server serve --port 8000',
+        serve: () => 'lemonade-server serve --port 8000',
+        async detect() {
+            const [mod, cli] = await Promise.all([
+                probePythonMeta('lemonade-sdk'),
+                probeBin('lemonade-server', ['--version']),
+            ]);
+            if (!mod && !cli) return { installed: false, serving: false };
+            return {
+                installed: Boolean(mod) || Boolean(cli),
+                serving: false,
+                version: mod?.version ?? null,
+                models: [],
+            };
+        },
+    },
+
+    {
+        id: 'foundry',
+        name: 'Foundry Local',
+        blurb: 'Windows 11 native ONNX Runtime CLI/server routing across Copilot+ NPU, iGPU, and CPU.',
+        formats: ['safetensors'],
+        endpoint: null,
+        supported: () => isWin(),
+        install: () => 'winget install Microsoft.FoundryLocal',
+        pull: (ref) => `foundry model download ${ref}`,
+        run: (ref) => `foundry model run ${ref}`,
+        serve: () => 'foundry service start',
+        async detect() {
+            if (!isWin()) return { installed: false, serving: false, reason: 'windows-only' };
+            const ver = await probeBin('foundry', ['--version']);
+            if (!ver) return { installed: false, serving: false };
+            return { installed: true, serving: false, version: ver.split('\n')[0].trim(), models: [] };
+        },
+    },
+
+    {
+        id: 'docker',
+        name: 'Docker Model Runner',
+        blurb: 'Container-integrated local inference via Docker Desktop or Docker Engine.',
+        formats: ['gguf', 'mlx', 'safetensors'],
+        endpoint: null,
+        supported: () => true,
+        install: () => process.platform === 'linux' ? 'sudo apt-get install docker-model-plugin' : 'docker desktop enable model-runner',
+        pull: (ref) => `docker model pull ${ref}`,
+        run: (ref) => `docker model run ${ref} "Hello"`,
+        async detect() {
+            const out = await probeBin('docker', ['model', 'list'], { expectNonZero: true });
+            if (!out || /unknown.*command|is not a docker command/i.test(out)) {
+                return { installed: false, serving: false };
+            }
+            return { installed: true, serving: false, version: null, models: [] };
+        },
+    },
+
+    {
         id: 'transformers',
         name: 'Transformers',
         blurb: 'Reference PyTorch path. Widest model coverage, slowest to start.',
@@ -803,8 +971,22 @@ const ALIASES = new Map([
     ['llama_cpp', 'llama.cpp'],
     ['lm-studio', 'lmstudio'],
     ['lmstudio.ai', 'lmstudio'],
+    ['lms', 'lmstudio'],
     ['mlx-lm', 'mlx'],
     ['mlx_lm', 'mlx'],
+    ['o-mlx', 'omlx'],
+    ['vllm_mlx', 'vllm-mlx'],
+    ['exllamav2', 'exllama'],
+    ['exl2', 'exllama'],
+    ['tabbyapi', 'exllama'],
+    ['tabby', 'exllama'],
+    ['kobold', 'koboldcpp'],
+    ['kobold-cpp', 'koboldcpp'],
+    ['lemonade-sdk', 'lemonade'],
+    ['foundry-local', 'foundry'],
+    ['foundry_local', 'foundry'],
+    ['docker-model-runner', 'docker'],
+    ['dmr', 'docker'],
     ['hf', 'transformers'],
     ['huggingface', 'transformers'],
     ['pytorch', 'transformers'],

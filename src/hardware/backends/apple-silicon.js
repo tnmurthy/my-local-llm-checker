@@ -1,6 +1,6 @@
 /**
  * Apple Silicon Detector
- * Detects M1, M2, M3, M4 chips and their capabilities
+ * Detects M1, M2, M3, M4, M5 chips and their capabilities
  * Uses sysctl and system_profiler for accurate detection
  */
 
@@ -282,8 +282,9 @@ class AppleSiliconDetector {
 
         const brandLower = brand.toLowerCase();
 
-        // Detect generation
-        if (brandLower.includes('m4')) result.generation = 4;
+        // Detect generation (check newest first)
+        if (brandLower.includes('m5')) result.generation = 5;
+        else if (brandLower.includes('m4')) result.generation = 4;
         else if (brandLower.includes('m3')) result.generation = 3;
         else if (brandLower.includes('m2')) result.generation = 2;
         else if (brandLower.includes('m1')) result.generation = 1;
@@ -321,7 +322,12 @@ class AppleSiliconDetector {
             '4-base': 10,
             '4-pro': 20,
             '4-max': 40,
-            '4-ultra': 80
+            '4-ultra': 80,
+            // M5 series
+            '5-base': 10,
+            '5-pro': 20,
+            '5-max': 40,
+            '5-ultra': 80
         };
 
         return coreMap[`${generation}-${variant}`] || 10;
@@ -351,7 +357,12 @@ class AppleSiliconDetector {
             '4-base': 120,
             '4-pro': 273,
             '4-max': 546,
-            '4-ultra': 800
+            '4-ultra': 800,
+            // M5 series
+            '5-base': 153,
+            '5-pro': 307,
+            '5-max': 614,
+            '5-ultra': 800
         };
 
         return bandwidthMap[`${generation}-${variant}`] || 100;
@@ -378,7 +389,11 @@ class AppleSiliconDetector {
             '4-base': 240,
             '4-pro': 270,
             '4-max': 300,
-            '4-ultra': 320
+            '4-ultra': 320,
+            '5-base': 260,
+            '5-pro': 295,
+            '5-max': 330,
+            '5-ultra': 350
         };
 
         const key = `${info.generation}-${info.variant}`;

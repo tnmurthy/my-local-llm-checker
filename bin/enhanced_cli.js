@@ -24,8 +24,11 @@ const {
     normalizeRuntime,
     runtimeSupportedOnHardware,
     getRuntimeDisplayName,
-    getRuntimeCommandSet
+    getRuntimeCommandSet,
+    getRuntimeAdvisory,
+    formatRuntimeOptionHelp
 } = require('../src/runtime/runtime-support');
+const { getCompanionStackTips } = require('../src/runtime/companion-tools');
 const { evaluateFineTuningSupport } = require('../src/models/fine-tuning-support');
 const { filterModelsBySafety } = require('../src/models/model-safety');
 const { CalibrationManager } = require('../src/calibration/calibration-manager');
@@ -429,7 +432,7 @@ function parsePositiveNumberOption(value, fallback = null) {
 // to the built-in catalog.
 const REGISTRY_SOURCES = ['ollama', 'huggingface', 'gpt4all', 'docker', 'modelscope'];
 const REGISTRY_FORMATS = ['gguf', 'safetensors', 'mlx', 'ollama', 'pytorch', 'pytorch_bin', 'ggml'];
-const REGISTRY_RUNTIMES = ['auto', 'all', '*', 'ollama', 'llama.cpp', 'transformers', 'vllm', 'mlx', 'docker'];
+const REGISTRY_RUNTIMES = ['auto', 'all', '*', ...SUPPORTED_RUNTIMES];
 const REGISTRY_OPTIMIZE = ['balanced', 'speed', 'quality', 'context', 'coding'];
 
 function assertRegistryEnum(label, value, allowed) {
@@ -1690,7 +1693,7 @@ function displayLegacyRecommendations(recommendations) {
     console.log(chalk.cyan('╰'));
 }
 
-function displayIntelligentRecommendations(intelligentData, hardware = null) {
+function displayIntelligentRecommendations(intelligentData, hardware = null, requestedCategory = null) {
     if (!intelligentData || !intelligentData.summary) return;
 
     const { summary, recommendations } = intelligentData;
@@ -1750,6 +1753,25 @@ function displayIntelligentRecommendations(intelligentData, hardware = null) {
     });
 
     console.log(chalk.red('╰'));
+
+    if (hardware) {
+        displayCompanionStackTips({
+            hardware,
+            category: requestedCategory || summary.best_overall?.category || 'general',
+            runtime: intelligentData.runtime || summary.best_overall?.runtime || 'auto'
+        });
+    }
+}
+
+function displayCompanionStackTips({ hardware = {}, category = 'general', runtime = 'auto', memoryTight = false } = {}) {
+    const tips = getCompanionStackTips({ hardware, category, runtime, memoryTight });
+    if (!tips.length) return;
+    console.log(chalk.yellow.bold('\nRECOMMENDED STACK & COMPANION TOOLS'));
+    console.log(chalk.gray('─'.repeat(50)));
+    for (const tip of tips.slice(0, 4)) {
+        console.log(`  • ${chalk.white.bold(tip.name)} ${chalk.gray(`(${tip.role})`)}: ${tip.reason}`);
+        console.log(`    ${chalk.cyan(tip.command)}`);
+    }
 }
 
 function toCalibrationSourceLabel(source) {
@@ -2967,16 +2989,26 @@ async function displayQuickStartCommands(analysis, recommendedModel = null, allR
         console.log(`3. Run model:`);
         console.log(`   ${chalk.cyan.bold(runtimeCommands.run)}`);
 
+        const advisory = getRuntimeAdvisory(selectedRuntime, analysis.hardware || {});
+        if (advisory) {
+            console.log(`   ${chalk.yellow(`Note: ${advisory}`)}`);
+        }
+
         const speculative = bestModel.speculativeDecoding;
         if (speculative && speculative.enabled) {
             console.log(`4. SpecDec suggestion (${chalk.green(`+${speculative.estimatedThroughputGainPct}%`)}):`);
             if (selectedRuntime === 'vllm') {
                 console.log(`   ${chalk.cyan.bold(`${runtimeCommands.run} --speculative-model '${speculative.draftModelRef || speculative.draftModel}'`)}`);
-            } else if (selectedRuntime === 'mlx') {
-                console.log(`   ${chalk.gray(`Use draft model ${speculative.draftModelRef || speculative.draftModel} when enabling speculative decoding in MLX-LM`)}`);
+            } else if (['mlx', 'omlx', 'splash', 'vllm-mlx'].includes(selectedRuntime)) {
+                console.log(`   ${chalk.gray(`Use draft model ${speculative.draftModelRef || speculative.draftModel} when enabling speculative decoding in ${runtimeLabel}`)}`);
             }
         }
 
+        displayCompanionStackTips({
+            hardware: analysis.hardware || {},
+            category: bestModel.category || 'general',
+            runtime: selectedRuntime
+        });
         return;
     }
 
@@ -3508,7 +3540,7 @@ auditCommand
     .option('-u, --use-case <case>', 'Use case when --command check is selected', 'general')
     .option('-c, --category <category>', 'Category hint when --command recommend is selected')
     .option('--optimize <profile>', 'Optimization profile for recommend mode (balanced|speed|quality|context|coding)', 'balanced')
-    .option('--runtime <runtime>', 'Runtime for check/recommend mode (auto|ollama|vllm|mlx|llama.cpp|transformers)', 'auto')
+    .option('--runtime <runtime>', `Runtime for check/recommend mode (${formatRuntimeOptionHelp()})`, 'auto')
     .option('--include-cloud', 'Include cloud models in check-mode analysis')
     .option('--include-uncensored', 'Explicitly include uncensored, abliterated, or heretic models')
     .option('--max-size <size>', 'Maximum model size for check mode (e.g., "24B" or "12GB")')
@@ -4413,7 +4445,7 @@ program
     .description('Get intelligent model recommendations for your hardware')
     .option('-c, --category <category>', 'Get recommendations for specific category (coding, talking, reading, etc.)')
     .option('--optimize <profile>', 'Optimization profile (balanced|speed|quality|context|coding)', 'balanced')
-    .option('--runtime <runtime>', 'Runtime target for registry recommendations (auto|ollama|vllm|mlx|llama.cpp|transformers)', 'auto')
+    .option('--runtime <runtime>', `Runtime target for registry recommendations (${formatRuntimeOptionHelp()})`, 'auto')
     .option('--include-uncensored', 'Explicitly include uncensored, abliterated, or heretic models')
     .option('--no-registry', 'Use the legacy Ollama catalog recommendation path')
     .option('--no-verbose', 'Disable step-by-step progress display')
@@ -4585,7 +4617,7 @@ Calibrated routing examples:
             displaySystemInfo(hardware, { summary: { hardwareTier: intelligentRecommendations.summary.hardware_tier } });
             
             // Mostrar recomendaciones
-            displayIntelligentRecommendations(intelligentRecommendations, hardware);
+            displayIntelligentRecommendations(intelligentRecommendations, hardware, options.category);
             displayCalibratedRoutingDecision('recommend', calibratedPolicy, routeDecision, routingPreference.warnings);
 
             if (policyConfig && policyEvaluation && policyEnforcement) {
@@ -4801,7 +4833,7 @@ program
     .option('--registry', 'List from the multi-source registry (Hugging Face + Ollama + GPT4All)')
     .option('--source <source>', 'Registry source filter (implies --registry): ollama, huggingface, gpt4all')
     .option('--format <format>', 'Registry artifact format: gguf, safetensors, mlx, ollama')
-    .option('--runtime <runtime>', 'Registry runtime: auto, ollama, llama.cpp, transformers, vllm, mlx')
+    .option('--runtime <runtime>', `Registry runtime: ${formatRuntimeOptionHelp()}`)
     .option('--limit <number>', 'Limit number of results (default: 50)', '50')
     .option('--include-uncensored', 'Explicitly include uncensored, abliterated, or heretic models')
     .option('--full', 'Show full details including variants and tags')
@@ -5576,7 +5608,7 @@ program
     .description('Search exact downloadable/installable artifacts in the multi-source model registry')
     .option('-s, --source <source>', 'Filter by source: ollama, huggingface, gpt4all, docker, modelscope')
     .option('--format <format>', 'Filter by artifact format: gguf, safetensors, mlx, ollama')
-    .option('--runtime <runtime>', 'Filter by runtime support: auto, ollama, llama.cpp, transformers, vllm, mlx, docker')
+    .option('--runtime <runtime>', `Filter by runtime support: ${formatRuntimeOptionHelp()}`)
     .option('--quant <type>', 'Filter by quantization, for example Q4_K_M or Q8_0')
     .option('--max-size <gb>', 'Maximum artifact size in GB')
     .option('--min-params <billion>', 'Minimum parameter count in billions')
@@ -5597,7 +5629,7 @@ program
     .description('Recommend the best exact model artifacts from the multi-source registry for this hardware')
     .option('-c, --category <category>', 'Task category (general, coding, reasoning, embeddings, multimodal)', 'general')
     .option('--optimize <profile>', 'Optimization profile (balanced|speed|quality|context|coding)', 'balanced')
-    .option('--runtime <runtime>', 'Runtime target: auto, ollama, llama.cpp, vllm, mlx, transformers, docker', 'auto')
+    .option('--runtime <runtime>', `Runtime target: ${formatRuntimeOptionHelp()}`, 'auto')
     .option('-s, --source <source>', 'Filter by source: ollama, huggingface, gpt4all, docker, modelscope')
     .option('--format <format>', 'Filter by artifact format: gguf, safetensors, mlx, ollama')
     .option('--quant <type>', 'Filter by quantization, for example Q4_K_M or Q8_0')
@@ -5740,7 +5772,7 @@ program
     .option('--registry', 'Search the multi-source registry (Hugging Face + Ollama + GPT4All)')
     .option('-s, --source <source>', 'Registry source filter (implies --registry): ollama, huggingface, gpt4all')
     .option('--format <format>', 'Registry artifact format: gguf, safetensors, mlx, ollama')
-    .option('--runtime <runtime>', 'Registry runtime: auto, ollama, llama.cpp, transformers, vllm, mlx')
+    .option('--runtime <runtime>', `Registry runtime: ${formatRuntimeOptionHelp()}`)
     .option('--min-params <billion>', 'Minimum parameter count in billions (registry mode)')
     .option('--max-params <billion>', 'Maximum parameter count in billions (registry mode)')
     .option('--include-uncensored', 'Explicitly include uncensored, abliterated, or heretic models')

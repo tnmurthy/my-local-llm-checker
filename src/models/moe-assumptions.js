@@ -56,6 +56,86 @@ const MOE_RUNTIME_PROFILES = Object.freeze({
         offloadOverhead: 0.09,
         maxEffectiveGain: 2.30,
         notes: ['llama.cpp engine in a container', 'higher routing overhead', 'manual offload tuning']
+    }),
+    omlx: Object.freeze({
+        runtime: 'omlx',
+        routingOverhead: 0.13,
+        communicationOverhead: 0.08,
+        offloadOverhead: 0.04,
+        maxEffectiveGain: 2.60,
+        notes: ['apple unified memory + tiered KV cache', 'continuous batching', 'low prefill repeat overhead']
+    }),
+    splash: Object.freeze({
+        runtime: 'splash',
+        routingOverhead: 0.11,
+        communicationOverhead: 0.07,
+        offloadOverhead: 0.04,
+        maxEffectiveGain: 2.75,
+        notes: ['per-model Metal kernels', 'speculative D-Flash drafters', 'apple silicon fast decode']
+    }),
+    strata: Object.freeze({
+        runtime: 'strata',
+        routingOverhead: 0.21,
+        communicationOverhead: 0.14,
+        offloadOverhead: 0.18,
+        maxEffectiveGain: 2.10,
+        notes: ['SSD expert streaming for tight unified memory', 'higher offload overhead when RAM overflows']
+    }),
+    'vllm-mlx': Object.freeze({
+        runtime: 'vllm-mlx',
+        routingOverhead: 0.13,
+        communicationOverhead: 0.08,
+        offloadOverhead: 0.05,
+        maxEffectiveGain: 2.55,
+        notes: ['continuous batching on MLX', 'paged KV cache']
+    }),
+    'ik_llama.cpp': Object.freeze({
+        runtime: 'ik_llama.cpp',
+        routingOverhead: 0.16,
+        communicationOverhead: 0.11,
+        offloadOverhead: 0.07,
+        maxEffectiveGain: 2.45,
+        notes: ['optimized IQ quants', 'hybrid CPU+GPU MoE offload']
+    }),
+    koboldcpp: Object.freeze({
+        runtime: 'koboldcpp',
+        routingOverhead: 0.20,
+        communicationOverhead: 0.14,
+        offloadOverhead: 0.09,
+        maxEffectiveGain: 2.30,
+        notes: ['portable llama.cpp binary', 'manual GPU layer offload']
+    }),
+    lmstudio: Object.freeze({
+        runtime: 'lmstudio',
+        routingOverhead: 0.17,
+        communicationOverhead: 0.11,
+        offloadOverhead: 0.06,
+        maxEffectiveGain: 2.40,
+        notes: ['GUI + local server', 'GGUF or MLX backend selection']
+    }),
+    exllama: Object.freeze({
+        runtime: 'exllama',
+        routingOverhead: 0.12,
+        communicationOverhead: 0.08,
+        offloadOverhead: 0.04,
+        maxEffectiveGain: 2.65,
+        notes: ['CUDA native EXL2/EXL3 kernels', 'fast multi-GPU tensor split']
+    }),
+    lemonade: Object.freeze({
+        runtime: 'lemonade',
+        routingOverhead: 0.18,
+        communicationOverhead: 0.12,
+        offloadOverhead: 0.07,
+        maxEffectiveGain: 2.35,
+        notes: ['AMD Ryzen AI NPU + Radeon Vulkan/ROCm path']
+    }),
+    foundry: Object.freeze({
+        runtime: 'foundry',
+        routingOverhead: 0.19,
+        communicationOverhead: 0.12,
+        offloadOverhead: 0.07,
+        maxEffectiveGain: 2.25,
+        notes: ['Windows 11 ONNX Runtime', 'NPU/iGPU/CPU execution']
     })
 });
 
@@ -68,9 +148,39 @@ const RUNTIME_ALIASES = Object.freeze({
     mlx: 'mlx',
     'mlx-lm': 'mlx',
     mlx_lm: 'mlx',
+    omlx: 'omlx',
+    'o-mlx': 'omlx',
+    splash: 'splash',
+    'splash-mlx': 'splash',
+    strata: 'strata',
+    'strata-mlx': 'strata',
+    'vllm-mlx': 'vllm-mlx',
+    vllm_mlx: 'vllm-mlx',
     'llama.cpp': 'llama.cpp',
     llamacpp: 'llama.cpp',
     llama_cpp: 'llama.cpp',
+    'ik_llama.cpp': 'ik_llama.cpp',
+    'ik-llama.cpp': 'ik_llama.cpp',
+    ik_llamacpp: 'ik_llama.cpp',
+    'ik-llamacpp': 'ik_llama.cpp',
+    ikllama: 'ik_llama.cpp',
+    koboldcpp: 'koboldcpp',
+    kobold: 'koboldcpp',
+    'kobold-cpp': 'koboldcpp',
+    lmstudio: 'lmstudio',
+    'lm-studio': 'lmstudio',
+    'lmstudio.ai': 'lmstudio',
+    lms: 'lmstudio',
+    exllama: 'exllama',
+    exllamav2: 'exllama',
+    exl2: 'exllama',
+    tabbyapi: 'exllama',
+    tabby: 'exllama',
+    lemonade: 'lemonade',
+    'lemonade-sdk': 'lemonade',
+    foundry: 'foundry',
+    'foundry-local': 'foundry',
+    foundry_local: 'foundry',
     docker: 'docker',
     'docker-model-runner': 'docker'
 });

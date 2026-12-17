@@ -42,7 +42,10 @@ async function testAsync(name, fn) {
 /* ---------------- normalisation ---------------- */
 
 test('every advertised runtime resolves', () => {
-    for (const id of ['ollama', 'llama.cpp', 'lmstudio', 'vllm', 'mlx', 'transformers']) {
+    for (const id of [
+        'ollama', 'llama.cpp', 'lmstudio', 'vllm', 'mlx', 'omlx', 'vllm-mlx',
+        'exllama', 'koboldcpp', 'lemonade', 'foundry', 'docker', 'transformers',
+    ]) {
         assert.strictEqual(runtimes.normalize(id), id, `${id} did not resolve to itself`);
     }
 });
@@ -52,6 +55,13 @@ test('aliases resolve to their canonical id', () => {
     assert.strictEqual(runtimes.normalize('llama-cpp'), 'llama.cpp');
     assert.strictEqual(runtimes.normalize('lm-studio'), 'lmstudio');
     assert.strictEqual(runtimes.normalize('mlx_lm'), 'mlx');
+    assert.strictEqual(runtimes.normalize('o-mlx'), 'omlx');
+    assert.strictEqual(runtimes.normalize('vllm_mlx'), 'vllm-mlx');
+    assert.strictEqual(runtimes.normalize('tabbyapi'), 'exllama');
+    assert.strictEqual(runtimes.normalize('kobold'), 'koboldcpp');
+    assert.strictEqual(runtimes.normalize('lemonade-sdk'), 'lemonade');
+    assert.strictEqual(runtimes.normalize('foundry-local'), 'foundry');
+    assert.strictEqual(runtimes.normalize('dmr'), 'docker');
     assert.strictEqual(runtimes.normalize('huggingface'), 'transformers');
 });
 
@@ -70,10 +80,17 @@ test('auto is preserved rather than collapsed to a concrete runtime', () => {
 
 /* ---------------- eligibility ---------------- */
 
-test('mlx is offered only on Apple Silicon', () => {
+test('mlx and omlx are offered only on Apple Silicon', () => {
     const ids = runtimes.eligible({}).map((r) => r.id);
     const expected = process.platform === 'darwin' && process.arch === 'arm64';
     assert.strictEqual(ids.includes('mlx'), expected);
+    assert.strictEqual(ids.includes('omlx'), expected);
+    assert.strictEqual(ids.includes('vllm-mlx'), expected);
+});
+
+test('windows-only foundry is offered only on win32', () => {
+    const ids = runtimes.eligible({}).map((r) => r.id);
+    assert.strictEqual(ids.includes('foundry'), process.platform === 'win32');
 });
 
 test('vllm needs an accelerator and is never offered on macOS', () => {
