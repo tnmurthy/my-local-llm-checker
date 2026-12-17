@@ -18,9 +18,11 @@ function dominantLicense(variants) {
 }
 
 const { getArtifactRuntimeTags } = require('../runtime/runtime-support');
+const { ensureWritableDir, getFallbackAppDir } = require('../utils/app-paths');
 
 class ModelDatabase {
     constructor(options = {}) {
+        this.hasExplicitDbPath = Boolean(options.dbPath);
         this.dbPath = options.dbPath || path.join(os.homedir(), '.llm-checker', 'models.db');
         this.seedDbPath = options.seedDbPath || path.join(__dirname, 'seed', 'models.db');
         this.db = null;
@@ -56,10 +58,19 @@ class ModelDatabase {
     async initialize() {
         if (this.initialized) return;
 
-        // Ensure directory exists
+        // Ensure directory exists (fall back to os.tmpdir() only for the default home path on EPERM/EACCES).
         const dbDir = path.dirname(this.dbPath);
-        if (!this.readOnly && !fs.existsSync(dbDir)) {
-            fs.mkdirSync(dbDir, { recursive: true });
+        if (!this.readOnly) {
+            if (this.hasExplicitDbPath) {
+                if (!fs.existsSync(dbDir)) {
+                    fs.mkdirSync(dbDir, { recursive: true });
+                }
+            } else {
+                const writableDir = ensureWritableDir(dbDir, getFallbackAppDir());
+                if (writableDir !== dbDir) {
+                    this.dbPath = path.join(writableDir, path.basename(this.dbPath));
+                }
+            }
         }
         if (!this.readOnly) this.seedDatabaseIfNeeded();
         if (this.readOnly && !fs.existsSync(this.dbPath)) throw new Error(`Database not found: ${this.dbPath}`);

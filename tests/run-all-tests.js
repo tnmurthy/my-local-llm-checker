@@ -25,6 +25,7 @@ const TESTS = [
     { name: 'Virtual-monitor GPU detection', file: 'virtual-monitor-gpu-detection.test.js', category: 'Hardware' },
     { name: 'AI Check hardware detection', file: 'ai-check-hardware-detection.test.js', category: 'Hardware' },
     { name: 'Termux platform support', file: 'termux-platform-support.test.js', category: 'Hardware' },
+    { name: 'Writable home fallback', file: 'writable-home-fallback.test.js', category: 'Hardware' },
     { name: 'Token speed estimation', file: 'token-speed-estimation.test.js', category: 'Performance' },
     { name: 'Deterministic model pool', file: 'deterministic-model-pool-check.js', category: 'Recommendations' },
     { name: 'Default model safety', file: 'default-model-safety.test.js', category: 'Recommendations' },

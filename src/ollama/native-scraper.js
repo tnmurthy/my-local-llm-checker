@@ -3,14 +3,16 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { classifyAllModels } = require('../utils/model-classifier');
+const { ensureWritableDir, getFallbackAppDir } = require('../utils/app-paths');
 
 class OllamaNativeScraper {
     constructor() {
         this.baseURL = 'https://ollama.com';
         this.registryAPI = 'https://registry.ollama.ai';
 
-        // New secure cache location (user home)
-        this.cacheDir = path.join(os.homedir(), '.llm-checker', 'cache', 'ollama');
+        // New secure cache location (user home), falling back to os.tmpdir() on EPERM/EACCES.
+        const preferredCacheDir = path.join(os.homedir(), '.llm-checker', 'cache', 'ollama');
+        this.cacheDir = ensureWritableDir(preferredCacheDir, getFallbackAppDir('cache', 'ollama'));
         this.cacheFile = path.join(this.cacheDir, 'ollama-models.json');
         this.detailedCacheFile = path.join(this.cacheDir, 'ollama-detailed-models.json');
 
@@ -20,10 +22,6 @@ class OllamaNativeScraper {
         this.legacyDetailedCacheFile = path.join(this.legacyCacheDir, 'ollama-detailed-models.json');
 
         this.cacheExpiry = 6 * 60 * 60 * 1000; // 6 horas para actualizar más frecuentemente
-
-        if (!fs.existsSync(this.cacheDir)) {
-            fs.mkdirSync(this.cacheDir, { recursive: true });
-        }
     }
 
     async httpRequest(url, options = {}) {

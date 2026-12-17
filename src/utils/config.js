@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { ensureWritableDir, getFallbackAppDir } = require('./app-paths');
 
 class ConfigManager {
     constructor() {
@@ -94,12 +95,10 @@ class ConfigManager {
     }
 
     ensureConfigDirectory() {
-        if (!fs.existsSync(this.configDir)) {
-            try {
-                fs.mkdirSync(this.configDir, { recursive: true });
-            } catch (error) {
-                console.warn(`Warning: Could not create config directory: ${error.message}`);
-            }
+        const resolved = ensureWritableDir(this.configDir, getFallbackAppDir());
+        if (resolved !== this.configDir) {
+            this.configDir = resolved;
+            this.configFile = path.join(this.configDir, 'config.json');
         }
     }
 
