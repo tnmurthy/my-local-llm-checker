@@ -54,3 +54,7 @@ the root suite without installing Electron.
 
 The bundled Inter font uses the SIL Open Font License; see
 `src/renderer/assets/Inter-LICENSE.txt`.
+
+---
+
+Built by [www.drisyon.com](https://www.drisyon.com).

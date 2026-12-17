@@ -602,3 +602,7 @@ DEBUG=1 llm-checker ai-check --models llama2:7b mistral:7b
 ---
 
 **This technical documentation covers the core implementation details. For usage examples, see [Usage Guide](../guides/usage-guide.md).**
+
+---
+
+Built by [www.drisyon.com](https://www.drisyon.com).

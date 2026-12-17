@@ -427,7 +427,7 @@ function renderPanel(state, catalog, primaryCommands, options = {}) {
     console.log('');
     console.log(chalk.gray(separator));
     console.log(
-        chalk.gray(truncateText('up/down navigate | Enter run | / open all | Esc close all | q exit', width))
+        chalk.gray(truncateText('up/down navigate | Enter run | / all | Esc close | q exit | Built by www.drisyon.com', width))
     );
 }
 

@@ -362,6 +362,7 @@ async function viewSettings(host, s) {
             ['Electron', inf.electron],
             ['Node', inf.node],
             ['Platform', `${inf.platform} ${inf.arch}`],
+            ['Built by', 'www.drisyon.com'],
         ]) {
             const kv = el('div', 'kv');
             kv.append(el('span', 'k', k), el('span', 'v', String(v)));

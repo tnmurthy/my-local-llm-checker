@@ -82,13 +82,19 @@ If your goal is broader experimentation across custom pipelines, using both tool
 
 ## Installation
 
-```bash
-# Install globally
-npm install -g llm-checker
+Install globally:
 
-# Or run directly with npx
+```bash
+npm install -g llm-checker
+```
+
+Or run directly with `npx`:
+
+```bash
 npx llm-checker hw-detect
 ```
+
+> **Windows note:** If you use Command Prompt (`cmd.exe`), copy only the command lines above—`#` comments are only supported in PowerShell, Git Bash, macOS, and Linux.
 
 **Termux (Android):**
 ```bash
@@ -111,22 +117,13 @@ npm install -g llm-checker --include=optional
 
 ## Start Here (2 Minutes)
 
-If you are new, use this exact flow:
+If you are new, run these steps in order (install, detect hardware, get coding recommendations, refresh catalog, run with tokens/sec metrics):
 
 ```bash
-# 1) Install
 npm install -g llm-checker
-
-# 2) Detect your hardware
 llm-checker hw-detect
-
-# 3) Get recommendations by category
 llm-checker recommend --category coding
-
-# 4) Refresh the catalog when you want current Ollama references
 llm-checker sync
-
-# 5) Run with auto-selection and tokens/sec metrics
 llm-checker ai-run --category coding --prompt "Write a hello world in Python"
 ```
 
@@ -202,12 +199,16 @@ llm-checker --version
 
 Use this only if you explicitly need GitHub Packages. It may not match npm latest.
 
+1. Configure registry + token (PAT with `read:packages`, bash/zsh):
+
 ```bash
-# 1) Configure registry + token (PAT with read:packages)
 echo "@pavelevich:registry=https://npm.pkg.github.com" >> ~/.npmrc
 echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" >> ~/.npmrc
+```
 
-# 2) Install
+2. Install:
+
+```bash
 npm install -g @pavelevich/llm-checker@latest
 ```
 
@@ -215,17 +216,12 @@ npm install -g @pavelevich/llm-checker@latest
 
 ## Quick Start
 
+Detect hardware, analyze full compatibility, get recommendations, refresh the catalog, and search models:
+
 ```bash
-# 1. Detect your hardware capabilities
 llm-checker hw-detect
-
-# 2. Get full analysis with compatible models
 llm-checker check
-
-# 3. Get intelligent recommendations by category
 llm-checker recommend
-
-# 4. Refresh the catalog when you want current Ollama metadata
 llm-checker sync
 llm-checker search qwen --use-case coding
 ```
@@ -297,22 +293,35 @@ LLM Checker includes a built-in [Model Context Protocol](https://modelcontextpro
 
 ### Setup (One Command)
 
-```bash
-# Install globally first
-npm install -g llm-checker
+Install globally first:
 
-# Print (or apply) the setup for your client
-llm-checker mcp-setup --client claude    # default; claude mcp add ...
-llm-checker mcp-setup --client hermes    # ~/.hermes/config.yaml (yaml-merge)
-llm-checker mcp-setup --client agy       # ~/.gemini/config/mcp_config.json (json-merge)
-llm-checker mcp-setup --client codex     # ~/.codex/config.toml
-llm-checker mcp-setup --client grok      # ~/.grok/config.toml
-llm-checker mcp-setup --client kimi      # ~/.kimi/mcp.json
-llm-checker mcp-setup --client cursor    # ~/.cursor/mcp.json
-llm-checker mcp-setup --client windsurf  # ~/.codeium/windsurf/mcp_config.json
-llm-checker mcp-setup --client gemini    # ~/.gemini/settings.json
-llm-checker mcp-setup --client generic   # raw mcpServers JSON for any client
+```bash
+npm install -g llm-checker
 ```
+
+Print (or add `--apply` to write) the setup for your client:
+
+```bash
+llm-checker mcp-setup --client claude
+llm-checker mcp-setup --client hermes
+llm-checker mcp-setup --client agy
+llm-checker mcp-setup --client codex
+llm-checker mcp-setup --client grok
+llm-checker mcp-setup --client kimi
+llm-checker mcp-setup --client cursor
+llm-checker mcp-setup --client windsurf
+llm-checker mcp-setup --client gemini
+llm-checker mcp-setup --client generic
+```
+
+Client config targets:
+- `claude` (default): `claude mcp add ...`
+- `hermes`: `~/.hermes/config.yaml` (YAML merge)
+- `agy`: `~/.gemini/config/mcp_config.json` (JSON merge)
+- `codex`: `~/.codex/config.toml` | `grok`: `~/.grok/config.toml`
+- `kimi`: `~/.kimi/mcp.json` | `cursor`: `~/.cursor/mcp.json`
+- `windsurf`: `~/.codeium/windsurf/mcp_config.json` | `gemini`: `~/.gemini/settings.json`
+- `generic`: raw `mcpServers` JSON for any client
 
 See [Agent Harness Setup Guide](docs/guides/harness-setup.md) for wiring **Claude Code**, **Hermes**, and **Antigravity (`agy`)** to both `llm-checker-mcp` and local `oMLX` / `Ollama` / `TabbyAPI` / `Headroom` inference endpoints.
 
@@ -476,15 +485,22 @@ License and attribution details are in
 
 The same verifier is wired into the Ollama workflows as an opt-in gate:
 
+Verify every installed model's local blob while ranking them:
+
 ```bash
-# Verify every installed model's local blob while ranking them
 llm-checker installed --verify
 llm-checker installed --verify --json
+```
 
-# Verify the selected model's blob after pull, before running it
+Verify the selected model's blob after pull, before running it:
+
+```bash
 llm-checker ai-run --verify --category coding --prompt "Refactor this function"
+```
 
-# Explicitly continue only if verification is unavailable (never on REJECT)
+Explicitly continue only if verification is unavailable (never on `REJECT`):
+
+```bash
 llm-checker ai-run --verify --allow-unverified --category coding --prompt "Refactor this function"
 ```
 
@@ -541,17 +557,12 @@ Exact installable/downloadable artifacts from a packaged multi-source registry (
 | `registry-search [query]` | Search exact artifacts with `--source`, `--format`, `--runtime`, `--quant`, `--max-size`, `--min-params`/`--max-params` filters |
 | `registry-recommend [query]` | Recommend the best exact artifacts for your hardware, with `--runtime` targeting (`auto`, `ollama`, `omlx`, `splash`, `strata`, `vllm-mlx`, `mlx`, `exllama`, `ik_llama.cpp`, `koboldcpp`, `lmstudio`, `lemonade`, `foundry`, `llama.cpp`, `vllm`, `transformers`, `docker`) and `--category`/`--optimize` |
 
+Auto runtime, Apple Silicon (`omlx`), Windows NVIDIA CUDA (`exllama`), and filtered Hugging Face search:
+
 ```bash
-# Best coding artifacts across all sources, auto runtime
 llm-checker registry-recommend --category coding
-
-# Apple Silicon coding artifacts targeted at oMLX
 llm-checker registry-recommend --category coding --runtime omlx
-
-# Windows NVIDIA CUDA artifacts targeted at ExLlamaV2 / TabbyAPI
 llm-checker registry-recommend --category coding --runtime exllama
-
-# Search Hugging Face for vLLM-ready reasoning models under 24B
 llm-checker registry-search qwen --source huggingface --runtime vllm --max-params 24
 ```
 
@@ -630,11 +641,10 @@ llm-checker ai-run --policy ./calibration-policy.yaml --prompt "Summarize this r
 
 Use `audit export` when you need machine-readable compliance evidence for CI/CD gates, governance reviews, or security tooling.
 
-```bash
-# Single report format
-llm-checker audit export --policy ./policy.yaml --command check --format json --out ./reports/check-policy.json
+Single report format, or export all configured formats (`json`, `csv`, `sarif`):
 
-# Export all configured formats (json, csv, sarif)
+```bash
+llm-checker audit export --policy ./policy.yaml --command check --format json --out ./reports/check-policy.json
 llm-checker audit export --policy ./policy.yaml --command check --format all --out-dir ./reports
 ```
 
@@ -644,14 +654,11 @@ llm-checker audit export --policy ./policy.yaml --command check --format all --o
 
 ### Integration Examples (SIEM / CI Artifacts)
 
+CI artifact (`json`), flat CSV for SIEM ingestion (Splunk/ELK/DataDog), and SARIF for security/code-scanning tooling:
+
 ```bash
-# CI artifact (JSON) for post-processing in pipeline jobs
 llm-checker audit export --policy ./policy.yaml --command check --format json --out ./reports/policy-report.json
-
-# Flat CSV for SIEM ingestion (Splunk/ELK/DataDog pipelines)
 llm-checker audit export --policy ./policy.yaml --command check --format csv --out ./reports/policy-report.csv
-
-# SARIF for security/code-scanning tooling integrations
 llm-checker audit export --policy ./policy.yaml --command check --format sarif --out ./reports/policy-report.sarif
 ```
 
@@ -870,14 +877,16 @@ Values a source does not publish stay unknown; they are never filled with estima
 Refresh it any time:
 
 ```bash
-llm-checker sync                     # add --exact for registry byte sizes and quantizations
+llm-checker sync
 llm-checker registry-sync --sources ollama,huggingface,gpt4all,docker
 llm-checker registry-sync --sources modelscope --modelscope-limit 1500
-llm-checker registry-sync --official --deep   # official publishers, exact file sizes and context windows
+llm-checker registry-sync --official --deep
 llm-checker registry-recommend --category coding --runtime docker
 llm-checker registry-search qwen --runtime auto --max-size 8
 llm-checker registry-recommend --category coding --runtime auto --max-size 8
 ```
+
+Tip: add `--exact` to `sync` for registry byte sizes and quantizations; `--official --deep` fetches official publishers' exact file sizes and context windows.
 
 Set `HF_TOKEN` to use your Hugging Face account's larger rate-limit window and read gated repos' metadata.
 
@@ -1225,3 +1234,5 @@ See [LICENSE](https://github.com/signerless/llm-checker/blob/main/LICENSE) for f
 [GitHub Packages](https://github.com/users/Pavelevich/packages/npm/package/llm-checker) •
 [Issues](https://github.com/signerless/llm-checker/issues) •
 [Discord](https://discord.gg/mnmYrA7T)
+
+Built by [www.drisyon.com](https://www.drisyon.com).

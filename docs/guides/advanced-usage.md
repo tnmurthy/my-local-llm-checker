@@ -392,4 +392,4 @@ llm-checker check --load-plugins
 
 ---
 
-Made with ❤️ by **Pavelevich**.
+Made with ❤️ by **Pavelevich**. Customized & built by [www.drisyon.com](https://www.drisyon.com).

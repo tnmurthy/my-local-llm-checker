@@ -580,7 +580,8 @@ const program = new Command();
 program
     .name('llm-checker')
     .description('Check which LLM models your computer can run')
-    .version(require('../package.json').version);
+    .version(require('../package.json').version)
+    .addHelpText('after', '\nBuilt by www.drisyon.com');
 
 const logger = getLogger({ console: false });
 
@@ -681,6 +682,7 @@ if (!program.commands.some((cmd) => cmd.name() === 'help')) {
 
             if (!commandName) {
                 console.log(colorizeHelpInformation(program.helpInformation()));
+                console.log(chalk.gray('\nBuilt by www.drisyon.com'));
                 return;
             }
 
@@ -698,6 +700,7 @@ if (!program.commands.some((cmd) => cmd.name() === 'help')) {
             }
 
             console.log(colorizeHelpInformation(target.helpInformation()));
+            console.log(chalk.gray('\nBuilt by www.drisyon.com'));
         });
 }
 
@@ -4346,7 +4349,8 @@ program
             if (lowRankingModels.length > 0) {
                 console.log(chalk.yellow('\nConsider removing these low-ranking models to free up space:'));
                 lowRankingModels.forEach(m => {
-                    console.log(chalk.gray(`  ollama rm ${m.name}  # Score: ${m.score}/100, Size: ${m.fileSizeGB}GB`));
+                    console.log(chalk.gray(`  ${m.name} — Score: ${m.score}/100, Size: ${m.fileSizeGB}GB:`));
+                    console.log(chalk.gray(`    ollama rm ${m.name}`));
                 });
             }
 
@@ -6342,7 +6346,7 @@ program
             }
 
             console.log(chalk.cyan(`\nSuggested run: ollama run ${selected.name}`));
-            console.log(chalk.cyan(`# with context budget: --ctx-size ${verification.recommendedContext}`));
+            console.log(chalk.gray(`  (with context budget: --ctx-size ${verification.recommendedContext})`));
             console.log('');
         } catch (error) {
             if (spinner) spinner.fail('Context verification failed');

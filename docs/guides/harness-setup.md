@@ -11,14 +11,21 @@ Use **LLM Checker** (`llm-checker` / `llm-checker-mcp`) with **Claude Code (`cla
 
 Run `llm-checker` for your platform and workload:
 
+Apple Silicon Mac (coding with oMLX on `:8000`):
+
 ```bash
-# Apple Silicon Mac (coding with oMLX on :8000)
 llm-checker recommend --runtime omlx --category coding
+```
 
-# Windows NVIDIA CUDA (high-speed EXL2/EXL3 via TabbyAPI on :5000)
+Windows NVIDIA CUDA (high-speed EXL2/EXL3 via TabbyAPI on `:5000`):
+
+```bash
 llm-checker recommend --runtime exllama --category coding
+```
 
-# Windows AMD Radeon / Ryzen AI (Lemonade on :8000) or portable GGUF (KoboldCpp on :5001)
+Windows AMD Radeon / Ryzen AI (Lemonade on `:8000`) or portable GGUF (KoboldCpp on `:5001`):
+
+```bash
 llm-checker recommend --runtime lemonade --category coding
 llm-checker recommend --runtime koboldcpp --category general
 ```
@@ -31,11 +38,15 @@ llm-checker recommend --runtime koboldcpp --category general
 
 ### Attach `llm-checker` as an MCP Server
 
-```bash
-# Apply automatically using global install (recommended)
-llm-checker mcp-setup --client claude --apply
+Apply automatically using a global install (recommended):
 
-# Or without global install (via npx)
+```bash
+llm-checker mcp-setup --client claude --apply
+```
+
+Or without a global install (via `npx`):
+
+```bash
 llm-checker mcp-setup --client claude --npx --apply
 ```
 
@@ -49,22 +60,31 @@ claude mcp add llm-checker -- llm-checker-mcp
 
 Claude Code speaks the Anthropic Messages API (`/v1/messages`), which **Ollama (v0.14+)**, **oMLX**, **vLLM-MLX**, and **LM Studio** support natively.
 
-```bash
-# Option A: Ollama shortcut
-ollama launch claude
+Option A — Ollama shortcut:
 
-# Option B: oMLX or vLLM-MLX on Apple Silicon (:8000)
+```bash
+ollama launch claude
+```
+
+Option B — oMLX or vLLM-MLX on Apple Silicon (`:8000`, macOS/Linux bash/zsh):
+
+```bash
 export ANTHROPIC_BASE_URL="http://127.0.0.1:8000"
 export ANTHROPIC_AUTH_TOKEN="local"
 export ANTHROPIC_API_KEY=""
 claude --model <your-mlx-model-id>
+```
 
-# Option C: LM Studio on Mac or Windows (:1234)
+Option C — LM Studio on Mac or Windows (`:1234`):
+
+```bash
 export ANTHROPIC_BASE_URL="http://127.0.0.1:1234"
 export ANTHROPIC_AUTH_TOKEN="lm-studio"
 export ANTHROPIC_API_KEY=""
 claude --model <your-loaded-model-id>
 ```
+
+*(On Windows Command Prompt use `set KEY=value` instead of `export KEY="value"`; in PowerShell use `$env:KEY="value"`.)*
 
 ---
 
@@ -72,11 +92,15 @@ claude --model <your-loaded-model-id>
 
 ### Attach `llm-checker` as an MCP Server
 
-```bash
-# Apply automatically into ~/.hermes/config.yaml
-llm-checker mcp-setup --client hermes --apply
+Apply automatically into `~/.hermes/config.yaml`:
 
-# Or without global install (via npx)
+```bash
+llm-checker mcp-setup --client hermes --apply
+```
+
+Or without a global install (via `npx`):
+
+```bash
 llm-checker mcp-setup --client hermes --npx --apply
 ```
 
@@ -125,11 +149,15 @@ Other drop-in `base_url` values:
 
 ### Attach `llm-checker` as an MCP Server
 
-```bash
-# Apply automatically into ~/.gemini/config/mcp_config.json
-llm-checker mcp-setup --client agy --apply
+Apply automatically into `~/.gemini/config/mcp_config.json`:
 
-# Or without global install (via npx)
+```bash
+llm-checker mcp-setup --client agy --apply
+```
+
+Or without a global install (via `npx`):
+
+```bash
 llm-checker mcp-setup --client agy --npx --apply
 ```
 
@@ -164,3 +192,7 @@ In Antigravity workspaces, keep agent instructions in `AGENTS.md` (or `.agents/r
 | **Claude Code** (`claude`) | `llm-checker mcp-setup --client claude --apply` | `ANTHROPIC_BASE_URL` | `oMLX`, `vLLM-MLX`, `Ollama`, `LM Studio` |
 | **Hermes** (`hermes`) | `llm-checker mcp-setup --client hermes --apply` (`~/.hermes/config.yaml`) | `model.base_url` (`provider: "custom"`) | `oMLX`, `Ollama`, `ExLlamaV2/TabbyAPI`, `Lemonade`, `KoboldCpp`, `Headroom` |
 | **Antigravity** (`agy`) | `llm-checker mcp-setup --client agy --apply` (`~/.gemini/config/mcp_config.json`) | Workspace `AGENTS.md` + `mcp_config.json` | Tooling via `llm-checker-mcp`; local services via `AGENTS.md` |
+
+---
+
+Built by [www.drisyon.com](https://www.drisyon.com).
