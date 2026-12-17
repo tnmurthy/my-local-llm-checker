@@ -17,6 +17,7 @@ function getLLMChecker() {
 const { getLogger } = require('../src/utils/logger');
 const fs = require('fs');
 const path = require('path');
+const YAML = require('yaml');
 const { normalizePlatform, isTermuxEnvironment } = require('../src/utils/platform');
 const { resolveCpuOnlyMode } = require('../src/hardware/cpu-only');
 const {
@@ -879,7 +880,7 @@ async function runExternalCommand(command, args) {
 // Multi-client MCP setup helpers (mcp-setup --client <name>)
 // ---------------------------------------------------------------------------
 
-const MCP_SETUP_CLIENTS = ['claude', 'codex', 'cursor', 'windsurf', 'gemini', 'kimi', 'grok', 'generic'];
+const MCP_SETUP_CLIENTS = ['claude', 'codex', 'cursor', 'windsurf', 'gemini', 'agy', 'hermes', 'kimi', 'grok', 'generic'];
 
 // The stdio server entry every client launches: the globally installed
 // `llm-checker-mcp` binary, or an explicit `npx --package llm-checker`
@@ -906,6 +907,16 @@ function getWindsurfMcpConfigPath() {
 
 function getGeminiConfigPath() {
     return path.join(os.homedir(), '.gemini', 'settings.json');
+}
+
+function getAgyMcpConfigPath() {
+    const agyHome = process.env.AGY_HOME || path.join(os.homedir(), '.gemini', 'config');
+    return path.join(agyHome, 'mcp_config.json');
+}
+
+function getHermesConfigPath() {
+    const hermesHome = process.env.HERMES_HOME || path.join(os.homedir(), '.hermes');
+    return path.join(hermesHome, 'config.yaml');
 }
 
 function getKimiMcpConfigPath() {
@@ -1011,6 +1022,37 @@ function mergeTomlMcpConfig(filePath, serverName, entry) {
     return filePath;
 }
 
+function buildYamlMcpServerSnippet(serverName, entry) {
+    return YAML.stringify({ mcp_servers: { [serverName]: entry } }).trimEnd();
+}
+
+function mergeYamlMcpConfig(filePath, serverName, entry) {
+    let config = {};
+    if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, 'utf8');
+        if (raw.trim()) {
+            try {
+                config = YAML.parse(raw);
+            } catch (error) {
+                throw new Error(
+                    `Refusing to modify ${filePath}: existing file is not valid YAML (${error.message}). ` +
+                    'Fix or back it up manually, then re-run.'
+                );
+            }
+            if (!config || typeof config !== 'object' || Array.isArray(config)) {
+                throw new Error(`Refusing to modify ${filePath}: existing config is not a YAML mapping.`);
+            }
+        }
+    }
+    if (!config.mcp_servers || typeof config.mcp_servers !== 'object' || Array.isArray(config.mcp_servers)) {
+        config.mcp_servers = {};
+    }
+    config.mcp_servers[serverName] = entry;
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, YAML.stringify(config));
+    return filePath;
+}
+
 // Build the per-client setup description for mcp-setup. Returns
 // { client, serverName, useNpx, format, configPath, snippet, commandLine,
 //   apply, notes } where snippet is a JSON object (format 'json') or a TOML
@@ -1064,6 +1106,22 @@ function buildMcpClientSetup(client, useNpx = false, serverName = 'llm-checker')
                 configPath: getGeminiConfigPath(),
                 apply: 'json-merge',
                 notes: ['Gemini CLI reads MCP servers from the mcpServers key in ~/.gemini/settings.json.']
+            };
+        case 'agy':
+            return {
+                ...base,
+                configPath: getAgyMcpConfigPath(),
+                apply: 'json-merge',
+                notes: ['Antigravity (agy) reads global MCP servers from ~/.gemini/config/mcp_config.json (mcpServers key; AGY_HOME overrides the directory).']
+            };
+        case 'hermes':
+            return {
+                ...base,
+                format: 'yaml',
+                configPath: getHermesConfigPath(),
+                snippet: buildYamlMcpServerSnippet(normalizedServerName, entry),
+                apply: 'yaml-merge',
+                notes: ['Hermes Agent reads mcp_servers from ~/.hermes/config.yaml (HERMES_HOME overrides the directory).']
             };
         case 'kimi':
             return {
@@ -3313,7 +3371,7 @@ function displayPolicySummary(commandName, policyConfig, evaluation, enforcement
 
 program
     .command('mcp-setup')
-    .description('Show or apply MCP setup for llm-checker (Claude Code, Codex, Cursor, Windsurf, Gemini, Kimi, Grok, or generic)')
+    .description('Show or apply MCP setup for llm-checker (Claude Code, Codex, Cursor, Windsurf, Gemini, Antigravity, Hermes, Kimi, Grok, or generic)')
     .option('--client <name>', `Target MCP client (${MCP_SETUP_CLIENTS.join(', ')})`, 'claude')
     .option('--name <server-name>', 'MCP server name in the client config', 'llm-checker')
     .option('--npx', 'Use npx --yes --package llm-checker llm-checker-mcp instead of a global install')
@@ -3411,7 +3469,7 @@ program
             console.log(chalk.gray(`  ${setup.configPath}`));
         }
         console.log(chalk.white(`\nConfig snippet (${setup.format}):`));
-        const renderedSnippet = setup.format === 'toml'
+        const renderedSnippet = ['toml', 'yaml'].includes(setup.format)
             ? setup.snippet
             : JSON.stringify(setup.snippet, null, 2);
         console.log(chalk.gray(renderedSnippet));
@@ -3442,6 +3500,8 @@ program
             const entry = getMcpServerEntry(setup.useNpx);
             if (setup.apply === 'json-merge') {
                 mergeJsonMcpConfig(setup.configPath, setup.serverName, entry);
+            } else if (setup.apply === 'yaml-merge') {
+                mergeYamlMcpConfig(setup.configPath, setup.serverName, entry);
             } else {
                 mergeTomlMcpConfig(setup.configPath, setup.serverName, entry);
             }

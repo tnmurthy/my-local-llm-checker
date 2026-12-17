@@ -195,6 +195,19 @@ function testMcpSetupClients(home) {
   assert.ok(gemini.configPath.endsWith(path.join(".gemini", "settings.json")), `gemini path: ${gemini.configPath}`);
   assert.strictEqual(gemini.snippet.mcpServers["llm-checker"].command, "llm-checker-mcp");
 
+  // agy (Antigravity): JSON mcpServers at ~/.gemini/config/mcp_config.json.
+  const agy = parseJsonRun(["mcp-setup", "--client", "agy", "--json"]);
+  assert.strictEqual(agy.format, "json");
+  assert.ok(agy.configPath.endsWith(path.join(".gemini", "config", "mcp_config.json")), `agy path: ${agy.configPath}`);
+  assert.strictEqual(agy.snippet.mcpServers["llm-checker"].command, "llm-checker-mcp");
+
+  // hermes: YAML mcp_servers snippet at ~/.hermes/config.yaml.
+  const hermes = parseJsonRun(["mcp-setup", "--client", "hermes", "--json"]);
+  assert.strictEqual(hermes.format, "yaml");
+  assert.ok(hermes.configPath.endsWith(path.join(".hermes", "config.yaml")), `hermes path: ${hermes.configPath}`);
+  assert.ok(hermes.snippet.includes("mcp_servers:"), `hermes snippet: ${hermes.snippet}`);
+  assert.ok(hermes.snippet.includes("llm-checker-mcp"), `hermes snippet: ${hermes.snippet}`);
+
   // kimi: mcpServers JSON + `kimi mcp add` command line; default path per docs.
   const kimi = parseJsonRun(["mcp-setup", "--client", "kimi", "--json"]);
   assert.ok(kimi.configPath.endsWith(path.join(".kimi", "mcp.json")), `kimi path: ${kimi.configPath}`);
@@ -227,7 +240,7 @@ function testMcpSetupClients(home) {
     ["mcp", "add", "llm-checker", "--", "npx", ...npxArgs]
   );
 
-  for (const clientName of ["cursor", "windsurf", "gemini", "kimi", "generic"]) {
+  for (const clientName of ["cursor", "windsurf", "gemini", "agy", "kimi", "generic"]) {
     const setup = parseJsonRun(["mcp-setup", "--client", clientName, "--npx", "--json"]);
     assert.deepStrictEqual(
       setup.snippet.mcpServers["llm-checker"],
@@ -235,6 +248,10 @@ function testMcpSetupClients(home) {
       `${clientName} must use the package-qualified npx command`
     );
   }
+
+  const npxHermes = parseJsonRun(["mcp-setup", "--client", "hermes", "--npx", "--json"]);
+  assert.ok(npxHermes.snippet.includes("command: npx"), `hermes npx snippet: ${npxHermes.snippet}`);
+  assert.ok(npxHermes.snippet.includes("--package"), `hermes npx snippet: ${npxHermes.snippet}`);
 
   for (const clientName of ["codex", "grok"]) {
     const setup = parseJsonRun(["mcp-setup", "--client", clientName, "--npx", "--json"]);
@@ -322,6 +339,62 @@ function testMcpSetupApplyMerges() {
     assert.ok(merged.includes('command = "llm-checker-mcp"'), "new server table must be present");
   } finally {
     fs.rmSync(codexHome, { recursive: true, force: true });
+  }
+
+  // JSON merge (agy): ~/.gemini/config/mcp_config.json preserves existing servers.
+  const agyHome = fs.mkdtempSync(path.join(os.tmpdir(), "llm-checker-mcp-agy-"));
+  try {
+    const agyDir = path.join(agyHome, ".gemini", "config");
+    fs.mkdirSync(agyDir, { recursive: true });
+    const agyPath = path.join(agyDir, "mcp_config.json");
+    fs.writeFileSync(agyPath, JSON.stringify({ mcpServers: { existing: { command: "x", args: [] } } }, null, 2));
+
+    const res = runCli(["mcp-setup", "--client", "agy", "--apply"], agyHome);
+    assert.strictEqual(res.status, 0, `agy --apply failed: ${res.stderr}`);
+
+    const merged = JSON.parse(fs.readFileSync(agyPath, "utf8"));
+    assert.deepStrictEqual(merged.mcpServers.existing, { command: "x", args: [] });
+    assert.deepStrictEqual(merged.mcpServers["llm-checker"], { command: "llm-checker-mcp", args: [] });
+  } finally {
+    fs.rmSync(agyHome, { recursive: true, force: true });
+  }
+
+  // YAML merge (hermes): ~/.hermes/config.yaml preserves model + existing mcp_servers.
+  const hermesHome = fs.mkdtempSync(path.join(os.tmpdir(), "llm-checker-mcp-hermes-"));
+  try {
+    const hermesDir = path.join(hermesHome, ".hermes");
+    fs.mkdirSync(hermesDir, { recursive: true });
+    const hermesPath = path.join(hermesDir, "config.yaml");
+    fs.writeFileSync(
+      hermesPath,
+      [
+        "model:",
+        "  provider: custom",
+        "  base_url: http://127.0.0.1:8000/v1",
+        "mcp_servers:",
+        "  filesystem:",
+        "    command: npx",
+        ""
+      ].join("\n")
+    );
+
+    const first = runCli(["mcp-setup", "--client", "hermes", "--apply"], hermesHome);
+    assert.strictEqual(first.status, 0, `hermes --apply failed: ${first.stderr}`);
+    const second = runCli(["mcp-setup", "--client", "hermes", "--apply"], hermesHome);
+    assert.strictEqual(second.status, 0, `hermes --apply (2nd) failed: ${second.stderr}`);
+
+    const merged = fs.readFileSync(hermesPath, "utf8");
+    assert.ok(merged.includes("base_url: http://127.0.0.1:8000/v1"), "existing model config must survive");
+    assert.ok(merged.includes("filesystem:"), "existing mcp_servers entry must survive");
+    assert.strictEqual(merged.split("llm-checker:").length - 1, 1, "llm-checker entry must appear once");
+    assert.ok(merged.includes("llm-checker-mcp"), "new server command must be present");
+
+    fs.writeFileSync(hermesPath, ":\n  - [unclosed");
+    const badYaml = runCli(["mcp-setup", "--client", "hermes", "--apply"], hermesHome);
+    assert.notStrictEqual(badYaml.status, 0, "apply on corrupt YAML must fail");
+    assert.strictEqual(fs.readFileSync(hermesPath, "utf8"), ":\n  - [unclosed");
+  } finally {
+    fs.rmSync(hermesHome, { recursive: true, force: true });
   }
 
   // Corrupt existing config: apply must refuse rather than clobber.

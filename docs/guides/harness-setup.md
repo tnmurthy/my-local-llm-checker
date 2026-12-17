@@ -72,7 +72,15 @@ claude --model <your-loaded-model-id>
 
 ### Attach `llm-checker` as an MCP Server
 
-Add `llm-checker` under `mcp_servers` in `~/.hermes/config.yaml`:
+```bash
+# Apply automatically into ~/.hermes/config.yaml
+llm-checker mcp-setup --client hermes --apply
+
+# Or without global install (via npx)
+llm-checker mcp-setup --client hermes --npx --apply
+```
+
+Manual YAML equivalent in `~/.hermes/config.yaml`:
 
 ```yaml
 mcp_servers:
@@ -117,7 +125,15 @@ Other drop-in `base_url` values:
 
 ### Attach `llm-checker` as an MCP Server
 
-Add `llm-checker` to Antigravity's global MCP config at `~/.gemini/config/mcp_config.json`:
+```bash
+# Apply automatically into ~/.gemini/config/mcp_config.json
+llm-checker mcp-setup --client agy --apply
+
+# Or without global install (via npx)
+llm-checker mcp-setup --client agy --npx --apply
+```
+
+Manual JSON equivalent at `~/.gemini/config/mcp_config.json`:
 
 ```json
 {
@@ -146,5 +162,5 @@ In Antigravity workspaces, keep agent instructions in `AGENTS.md` (or `.agents/r
 | Harness | MCP Config Location | Local Endpoint Env / Key | Recommended Local Runtimes |
 |---|---|---|---|
 | **Claude Code** (`claude`) | `llm-checker mcp-setup --client claude --apply` | `ANTHROPIC_BASE_URL` | `oMLX`, `vLLM-MLX`, `Ollama`, `LM Studio` |
-| **Hermes** (`hermes`) | `~/.hermes/config.yaml` (`mcp_servers`) | `model.base_url` (`provider: "custom"`) | `oMLX`, `Ollama`, `ExLlamaV2/TabbyAPI`, `Lemonade`, `KoboldCpp`, `Headroom` |
-| **Antigravity** (`agy`) | `~/.gemini/config/mcp_config.json` (`mcpServers`) | Workspace `AGENTS.md` + `mcp_config.json` | Tooling via `llm-checker-mcp`; local services via `AGENTS.md` |
+| **Hermes** (`hermes`) | `llm-checker mcp-setup --client hermes --apply` (`~/.hermes/config.yaml`) | `model.base_url` (`provider: "custom"`) | `oMLX`, `Ollama`, `ExLlamaV2/TabbyAPI`, `Lemonade`, `KoboldCpp`, `Headroom` |
+| **Antigravity** (`agy`) | `llm-checker mcp-setup --client agy --apply` (`~/.gemini/config/mcp_config.json`) | Workspace `AGENTS.md` + `mcp_config.json` | Tooling via `llm-checker-mcp`; local services via `AGENTS.md` |
